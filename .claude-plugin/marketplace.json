@@ -1,0 +1,14 @@
+{
+  "name": "prompt-itch",
+  "owner": {
+    "name": "grump3x"
+  },
+  "description": "A Claude Code plugin marketplace.",
+  "plugins": [
+    {
+      "name": "prompt-itch",
+      "source": "./plugins/prompt-itch",
+      "description": "A Claude Code plugin."
+    }
+  ]
+}
