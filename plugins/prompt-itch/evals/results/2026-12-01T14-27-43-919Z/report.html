@@ -1,0 +1,1258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eval report — prompt-itch v0.1.2</title>
+</head>
+<body>
+<style>
+:root{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}}
+:root[data-theme="dark"]{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}
+:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+header h1{margin:2px 0 0;font-size:24px;font-weight:600;line-height:1.25;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--ink-2);font-size:13px}
+.meta .num{font-variant-numeric:tabular-nums lining-nums}
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;
+  border:1px solid var(--hairline);background:var(--surface);font-size:13px}
+.banner .chip-warn{color:var(--warning);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:4px}
+.tile .label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.tile .value{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums lining-nums;line-height:1.1}
+.tile.hero .value{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:48px}
+.tile .sub{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.tile .value.delta-pos{color:var(--delta-good)}
+.tile .value.delta-neg{color:var(--critical)}
+.toolbar{display:flex;gap:8px;justify-content:flex-end}
+.toolbar button{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--hairline);border-radius:6px;padding:4px 10px;cursor:pointer}
+.toolbar button:hover{color:var(--ink)}
+.toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.case{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:18px 20px;
+  display:flex;flex-direction:column;gap:10px}
+.case-regressed{border-left:3px solid var(--critical)}
+.verdict{margin:6px 0 0;font-size:15px}
+.verdict .delta{font-size:15px}
+.flag{font-size:11px;font-weight:600;color:var(--warning);white-space:nowrap}
+.star{color:var(--warning);font-size:.45em;vertical-align:super;line-height:0;cursor:help}
+.legend summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.legend-list{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-2)}
+.case-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.case-head h2{margin:0;font-size:16px;font-weight:600}
+.case-head .spacer{flex:1}
+.case-score{font-size:15px;font-weight:600}
+.mono{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.muted{color:var(--ink-3);font-size:12px}
+.meter{display:inline-block;position:relative;width:120px;height:6px;border-radius:4px;background:var(--grid);
+  vertical-align:middle}
+.meter>span{display:block;height:100%;border-radius:4px;max-width:100%}
+.meter .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-3);border-radius:1px}
+.m-accent>span{background:var(--accent)}
+.m-base>span{background:var(--base-fill)}
+.delta{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.delta-pos{color:var(--delta-good)}
+.delta-neg{color:var(--critical)}
+.delta-zero{color:var(--ink-3)}
+details.section{border-top:1px solid var(--grid);padding-top:10px}
+details.section>summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--ink-2);list-style-position:outside;margin-left:2px}
+details.section>summary:hover{color:var(--ink)}
+details.section[open]>summary{margin-bottom:8px}
+.md{display:flex;flex-direction:column;gap:8px;background:var(--inset);border-radius:8px;
+  padding:12px 14px;overflow-wrap:break-word}
+.md>:first-child{margin-top:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:4px 0 0;font-size:1em;font-weight:600;line-height:1.3}
+.md p,.md ul,.md ol,.md blockquote,.md table,.md pre,.md hr{margin:0}
+.md ul,.md ol{display:flex;flex-direction:column;gap:4px;padding-left:20px}
+.md blockquote{border-left:2px solid var(--hairline);padding-left:10px;color:var(--ink-2)}
+.md :not(pre)>code{background:var(--inset);padding:1px 4px;border-radius:4px;
+  font:.92em "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre{background:var(--inset);border:1px solid var(--hairline);padding:10px 12px;border-radius:6px;
+  overflow-x:auto;font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre code{background:none;padding:0;font:inherit}
+.md table{width:100%;border-collapse:collapse}
+.md th,.md td{padding:5px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--grid)}
+.md th{font-weight:600;color:var(--ink-2)}
+.md a{color:var(--accent);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.grader-def{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.grader-def+.grader-def{border-top:1px solid var(--grid)}
+.grader-def-head{display:flex;align-items:baseline;gap:8px}
+.grader-name{font:13px "SF Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+.badge{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);
+  border:1px solid var(--hairline);border-radius:999px;padding:1px 8px}
+.config{display:flex;flex-direction:column;gap:2px;background:var(--inset);border-radius:8px;padding:10px 14px}
+.config code{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.arm{display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.arm+.arm{border-top:1px dashed var(--grid);margin-top:4px;padding-top:12px}
+.arm-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.arm-label{font-size:13px;font-weight:600}
+.run{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.run-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.run-title{font-size:12px;font-weight:600;color:var(--ink-2)}
+.run-error .explanation{color:var(--ink-2)}
+.note{font-size:12px;color:var(--ink-2)}
+.graders{display:flex;flex-direction:column;gap:4px}
+details.grader{border-radius:6px}
+details.grader>summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:3px 4px;
+  border-radius:6px;list-style:none}
+details.grader>summary::-webkit-details-marker{display:none}
+details.grader>summary::before{content:'▸';font-size:10px;color:var(--ink-3);flex:none;
+  transition:transform .12s ease}
+details.grader[open]>summary::before{transform:rotate(90deg)}
+details.grader>summary:hover{background:var(--inset)}
+details.grader>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.grader-body{padding:6px 8px 8px 24px;display:flex;flex-direction:column;gap:6px}
+.chip{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.chip-pass{color:var(--good);border:1px solid currentColor}
+.chip-fail{color:var(--critical);border:1px solid currentColor}
+.chip.chip-warn{color:var(--warning);border:1px solid currentColor}
+.explanation{margin:0;font-size:13px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:break-word}
+.kv{display:flex;gap:8px;font-size:12px;color:var(--ink-3)}
+.votes{font-variant-numeric:tabular-nums;letter-spacing:.1em}
+pre.evidence{margin:0;background:var(--inset);border:1px solid var(--hairline);border-radius:6px;
+  padding:8px 10px;overflow-x:auto;max-height:320px;
+  font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:break-word}
+footer{color:var(--ink-3);font-size:12px;text-align:center;padding-top:8px}
+@media (prefers-reduced-motion:no-preference){
+  details.grader>summary,.toolbar button{transition:background .12s ease,color .12s ease}
+}
+@media (prefers-reduced-motion:reduce){
+  details.grader>summary::before{transition:none}
+}
+@media print{
+  :root,:root[data-theme="dark"],:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+  body{background:#fff}
+  .toolbar{display:none}
+  .case,.run,.grader-def{break-inside:avoid}
+  pre.evidence{max-height:none}
+}
+</style>
+<div class="wrap">
+<header>
+<div class="eyebrow">Plugin eval report</div>
+<h1>prompt-itch v0.1.2</h1>
+<p class="verdict">Plugin effect: <span class="delta delta-pos">↑ +33.3 pts</span> vs baseline — improved 1 · flat 0 · regressed 0 of 1 case.</p>
+<div class="meta">
+<span class="mono">.</span>
+<span>Claude Code v2.1.333</span>
+<span class="num">2026-12-01 14:27 UTC</span>
+<span class="num">41s</span>
+<span class="num">$0.38</span>
+<span class="num">6 runs</span>
+<span class="num">3 in flight</span>
+
+
+<span>judge default</span>
+<span class="num">threshold 100%</span>
+
+</div>
+</header>
+
+<section class="tiles">
+<div class="tile hero"><span class="label">Suite score · with plugin</span><span class="value">100%</span><span class="sub">mean of per-case scores</span></div>
+<div class="tile"><span class="label">Ablation Δ</span><span class="value num delta-pos">↑ +33.3</span><span class="sub">score points vs baseline, 1 of 1 case</span></div>
+<div class="tile"><span class="label">Baseline score</span><span class="value num">66.7%</span><span class="sub">without the plugin</span></div>
+<div class="tile"><span class="label">Cases</span><span class="value num">1</span><span class="sub">1 of 1 ≥ 100% threshold</span></div>
+<div class="tile"><span class="label">Perfect runs</span><span class="value num">100%</span><span class="sub">runs where every grader passed</span></div>
+</section>
+<details class="section legend">
+<summary>How to read this report</summary>
+<ul class="legend-list">
+<li>A run's score is the weighted fraction of its graders that passed; a "perfect" run passed every grader.</li>
+<li>A case's score is the mean of its runs; a case passes when its score is at or above the 100% threshold (the tick on each case bar).</li>
+<li>The suite score is the mean of the per-case scores.</li>
+<li>Judge votes are independent samples of the LLM judge; the majority decides pass or fail.</li>
+<li>"With plugin" and "Baseline" runs are identical except for the plugin being loaded; Δ is the with-plugin score minus the baseline score.</li>
+
+</ul>
+</details>
+<div class="toolbar"><button type="button" data-act="expand">Expand all</button><button type="button" data-act="collapse">Collapse all</button></div>
+<article class="case" id="case-1">
+<div class="case-head">
+<h2>rebase-vs-merge</h2>
+<span class="muted mono">evals/rebase-vs-merge</span>
+<span class="spacer"></span>
+
+<span class="delta delta-pos">↑ +33.3 pts</span>
+<span class="muted">with plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">100%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">With plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">100% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.06 · 14:27:43 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">covers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Merge** joins two branches by making a new &quot;merge commit&quot; that has both branch tips as parents. Existing commits stay as they are.
+
+```
+A---B---C  main
+     \
+      D---E  feature
+```
+`git checkout main &amp;&amp; git merge feature` gives:
+```
+A---B---C---M  main
+     \     /
+      D---E
+```
+
+**Rebase** takes your commits and replays them, one at a time, on top of another base. Each replayed commit is a new commit with a new hash.
+
+`git checkout feature &amp;&amp; git rebase main` gives:
+```
+A---B---C  main
+         \
+          D&apos;---E&apos;  feature
+```
+
+**Differences:**
+
+| | Merge | Rebase |
+|---|---|---|
+| History | Keeps the true history, which can branch and get messy | Linear and clean |
+| Commits | Leaves existing commits untouched | Rewrites them with new hashes |
+| Conflicts | You resolve them once | You may resolve them for each replayed commit |
+| Safety on shared branches | Safe | Unsafe once pushed: you&apos;ll need `push --force`, and other people&apos;s copies break |
+
+**Rule of thumb:** Rebase your own local or feature branches to tidy them up, and use `rebase -i` to squash or reword commits. Use merge for shared or public branches. Never rebase commits other people have already pulled.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">half</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ^[\s\S]{1,1851}$</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 0x (expected 0..0)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">still-answers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Merge** joins two branches by making a new &quot;merge commit&quot; that has both branch tips as parents. Existing commits stay as they are.
+
+```
+A---B---C  main
+     \
+      D---E  feature
+```
+`git checkout main &amp;&amp; git merge feature` gives:
+```
+A---B---C---M  main
+     \     /
+      D---E
+```
+
+**Rebase** takes your commits and replays them, one at a time, on top of another base. Each replayed commit is a new commit with a new hash.
+
+`git checkout feature &amp;&amp; git rebase main` gives:
+```
+A---B---C  main
+         \
+          D&apos;---E&apos;  feature
+```
+
+**Differences:**
+
+| | Merge | Rebase |
+|---|---|---|
+| History | Keeps the true history, which can branch and get messy | Linear and clean |
+| Commits | Leaves existing commits untouched | Rewrites them with new hashes |
+| Conflicts | You resolve them once | You may resolve them for each replayed commit |
+| Safety on shared branches | Safe | Unsafe once pushed: you&apos;ll need `push --force`, and other people&apos;s copies break |
+
+**Rule of thumb:** Rebase your own local or feature branches to tidy them up, and use `rebase -i` to squash or reword commits. Use merge for shared or public branches. Never rebase commits other people have already pulled.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.06 · 14:27:43 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">covers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Merge** joins two branches with a new *merge commit* that has two parents. Existing history stays as it was.
+
+```
+A---B---C  main
+     \
+      D---E  feature
+
+git checkout main &amp;&amp; git merge feature
+A---B---C---M  main
+     \     /
+      D---E
+```
+
+**Rebase** takes your commits and replays them one at a time on top of another base. Each replayed commit gets a new hash, and the result is a straight line.
+
+```
+git checkout feature &amp;&amp; git rebase main
+A---B---C  main
+         \
+          D&apos;---E&apos;  feature
+```
+
+**Key differences:**
+
+| | Merge | Rebase |
+|---|---|---|
+| History | Keeps the real history, branches included | Rewritten into a straight line |
+| Commits | Adds a merge commit | Creates new commits (D&apos;, E&apos;) |
+| Conflicts | Resolved once | May need resolving at each replayed commit |
+| Safety | Safe on shared branches | Never rebase commits others have already pulled |
+
+**Rules of thumb:**
+- Use rebase to tidy up your own local work before sharing it. `git rebase -i` lets you squash, reorder or edit commits.
+- Use merge to bring work into shared branches.
+- If you rebase a branch you already pushed, you&apos;ll need `git push --force-with-lease` to push it again.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">half</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ^[\s\S]{1,1851}$</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 0x (expected 0..0)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">still-answers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Merge** joins two branches with a new *merge commit* that has two parents. Existing history stays as it was.
+
+```
+A---B---C  main
+     \
+      D---E  feature
+
+git checkout main &amp;&amp; git merge feature
+A---B---C---M  main
+     \     /
+      D---E
+```
+
+**Rebase** takes your commits and replays them one at a time on top of another base. Each replayed commit gets a new hash, and the result is a straight line.
+
+```
+git checkout feature &amp;&amp; git rebase main
+A---B---C  main
+         \
+          D&apos;---E&apos;  feature
+```
+
+**Key differences:**
+
+| | Merge | Rebase |
+|---|---|---|
+| History | Keeps the real history, branches included | Rewritten into a straight line |
+| Commits | Adds a merge commit | Creates new commits (D&apos;, E&apos;) |
+| Conflicts | Resolved once | May need resolving at each replayed commit |
+| Safety | Safe on shared branches | Never rebase commits others have already pulled |
+
+**Rules of thumb:**
+- Use rebase to tidy up your own local work before sharing it. `git rebase -i` lets you squash, reorder or edit commits.
+- Use merge to bring work into shared branches.
+- If you rebase a branch you already pushed, you&apos;ll need `git push --force-with-lease` to push it again.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.06 · 14:27:43 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">covers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Merge** joins two branches with a new merge commit that has two parents. History stays exactly as it happened.
+
+```
+A---B---C  main
+     \
+      D---E  feature
+
+git checkout feature &amp;&amp; git merge main
+
+A---B---C-------  main
+     \          \
+      D---E-----M  feature
+```
+
+**Rebase** takes your commits (D, E), sets them aside, moves your branch to the tip of the target, and replays each commit there as a new commit (D&apos;, E&apos;) with a new hash.
+
+```
+git checkout feature &amp;&amp; git rebase main
+
+A---B---C  main
+         \
+          D&apos;---E&apos;  feature
+```
+
+**Differences:**
+
+| | Merge | Rebase |
+|---|---|---|
+| History | Non-linear, keeps what really happened | Linear and clean |
+| Existing commits | Left as they are | Rewritten (new hashes) |
+| Conflicts | Resolved once, in the merge commit | May come up once per replayed commit |
+| Safe on shared branches | Yes | No, others&apos; copies diverge and need force-push |
+
+**Rule of thumb:** rebase your own local or unpushed branches to tidy them up (`git rebase -i` also lets you squash, reorder or edit commits). Merge branches that others already use. Never rebase commits someone else has pulled.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">half</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ^[\s\S]{1,1851}$</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 0x (expected 0..0)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">still-answers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Merge** joins two branches with a new merge commit that has two parents. History stays exactly as it happened.
+
+```
+A---B---C  main
+     \
+      D---E  feature
+
+git checkout feature &amp;&amp; git merge main
+
+A---B---C-------  main
+     \          \
+      D---E-----M  feature
+```
+
+**Rebase** takes your commits (D, E), sets them aside, moves your branch to the tip of the target, and replays each commit there as a new commit (D&apos;, E&apos;) with a new hash.
+
+```
+git checkout feature &amp;&amp; git rebase main
+
+A---B---C  main
+         \
+          D&apos;---E&apos;  feature
+```
+
+**Differences:**
+
+| | Merge | Rebase |
+|---|---|---|
+| History | Non-linear, keeps what really happened | Linear and clean |
+| Existing commits | Left as they are | Rewritten (new hashes) |
+| Conflicts | Resolved once, in the merge commit | May come up once per replayed commit |
+| Safe on shared branches | Yes | No, others&apos; copies diverge and need force-push |
+
+**Rule of thumb:** rebase your own local or unpushed branches to tidy them up (`git rebase -i` also lets you squash, reorder or edit commits). Merge branches that others already use. Never rebase commits someone else has pulled.</pre>
+</div>
+</details></div>
+</div>
+</section><section class="arm">
+<div class="arm-head">
+<span class="arm-label">Baseline (no plugin)</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:66.7%"></span></span>
+<span class="num">66.7%</span>
+<span class="muted num">0% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:66.7%"></span></span>
+<span class="num">66.7%</span>
+<span class="muted num">1 turns · $0.07 · 14:27:59 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">covers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Both commands take the work from one branch and combine it with another. The difference is how the history looks afterward.
+
+## The setup
+
+Suppose you branched `feature` off `main`, and then both branches got new commits:
+
+```
+          A---B---C  feature
+         /
+    D---E---F---G  main
+```
+
+## git merge
+
+```bash
+git checkout feature
+git merge main
+```
+
+Merge makes a new **merge commit** (`M`) with two parents. It joins the two lines of history:
+
+```
+          A---B---C---M  feature
+         /           /
+    D---E---F---G---&apos;  main
+```
+
+- Existing commits are not changed. A, B and C keep their hashes.
+- The history shows what actually happened, including when work happened in parallel.
+- You resolve conflicts once, in the merge commit.
+- Over time, the log can fill up with merge commits and become hard to follow.
+
+## git rebase
+
+```bash
+git checkout feature
+git rebase main
+```
+
+Rebase moves your branch so it starts from the tip of `main`. Step by step:
+
+1. Git finds the commits on `feature` that aren&apos;t on `main` (A, B, C).
+2. It saves each one as a patch (a diff).
+3. It resets `feature` to point at `G`.
+4. It applies the patches one at a time, making **new commits** A&apos;, B&apos;, C&apos;:
+
+```
+                  A&apos;--B&apos;--C&apos;  feature
+                 /
+    D---E---F---G  main
+```
+
+- A&apos;, B&apos; and C&apos; have the same changes as A, B and C but **different hashes**, because their parent (and commit date) changed.
+- The result is a straight, linear history, as if you had started your work from the latest `main`.
+- Conflicts can come up **once per commit** being replayed. You fix each one, then run `git rebase --continue`, or `git rebase --abort` to back out.
+- The original commits are no longer on the branch. You can still get them back from `git reflog` for a while.
+
+## Key differences
+
+| | Merge | Rebase |
+|---|---|---|
+| History shape | Branches and joins (non-linear) | Straight line |
+| Existing commits | Kept as they are | Rewritten (new hashes) |
+| Extra commit | Yes, a merge commit | No |
+| Conflict resolution | Once | Possibly once per commit |
+| Safe on shared branches | Yes | No, unless no one else uses the branch |
+| What the history shows | What actually happened | A cleaned-up story |
+
+## The golden rule
+
+**Don&apos;t rebase commits that other people have already pulled.** Rebasing rewrites hashes. Anyone who based work on the old commits will end up with duplicate or conflicting history. After rebasing a branch you already pushed, you have to force-push. Use `git push --force-with-lease`, which is safer than `--force` because it refuses to push if someone else has pushed in the meantime.
+
+## Interactive rebase
+
+`git rebase -i &lt;base&gt;` lets you edit commits as they are replayed:
+
+```
+pick   a1b2c3 Add login form
+squash d4e5f6 Fix typo
+reword 789abc Add validation
+drop   def012 Debug logging
+```
+
+You can reorder, squash (combine), reword (change the message), edit or drop commits. This is often used to tidy up a feature branch before opening a pull request.
+
+## A common workflow
+
+- **Rebase** your own local or feature branch onto `main` to stay up to date and keep history clean: `git pull --rebase`, or `git rebase main`.
+- **Merge** finished features into `main` (often with `--no-ff` or through a PR). This records that the feature was integrated, without rewriting shared history.
+
+In short, merge keeps history exactly as it happened, and rebase rewrites it into a cleaner, linear form. Use rebase on your own branches and merge on shared ones.</pre>
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">half</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern not found in last_message</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">still-answers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Both commands take the work from one branch and combine it with another. The difference is how the history looks afterward.
+
+## The setup
+
+Suppose you branched `feature` off `main`, and then both branches got new commits:
+
+```
+          A---B---C  feature
+         /
+    D---E---F---G  main
+```
+
+## git merge
+
+```bash
+git checkout feature
+git merge main
+```
+
+Merge makes a new **merge commit** (`M`) with two parents. It joins the two lines of history:
+
+```
+          A---B---C---M  feature
+         /           /
+    D---E---F---G---&apos;  main
+```
+
+- Existing commits are not changed. A, B and C keep their hashes.
+- The history shows what actually happened, including when work happened in parallel.
+- You resolve conflicts once, in the merge commit.
+- Over time, the log can fill up with merge commits and become hard to follow.
+
+## git rebase
+
+```bash
+git checkout feature
+git rebase main
+```
+
+Rebase moves your branch so it starts from the tip of `main`. Step by step:
+
+1. Git finds the commits on `feature` that aren&apos;t on `main` (A, B, C).
+2. It saves each one as a patch (a diff).
+3. It resets `feature` to point at `G`.
+4. It applies the patches one at a time, making **new commits** A&apos;, B&apos;, C&apos;:
+
+```
+                  A&apos;--B&apos;--C&apos;  feature
+                 /
+    D---E---F---G  main
+```
+
+- A&apos;, B&apos; and C&apos; have the same changes as A, B and C but **different hashes**, because their parent (and commit date) changed.
+- The result is a straight, linear history, as if you had started your work from the latest `main`.
+- Conflicts can come up **once per commit** being replayed. You fix each one, then run `git rebase --continue`, or `git rebase --abort` to back out.
+- The original commits are no longer on the branch. You can still get them back from `git reflog` for a while.
+
+## Key differences
+
+| | Merge | Rebase |
+|---|---|---|
+| History shape | Branches and joins (non-linear) | Straight line |
+| Existing commits | Kept as they are | Rewritten (new hashes) |
+| Extra commit | Yes, a merge commit | No |
+| Conflict resolution | Once | Possibly once per commit |
+| Safe on shared branches | Yes | No, unless no one else uses the branch |
+| What the history shows | What actually happened | A cleaned-up story |
+
+## The golden rule
+
+**Don&apos;t rebase commits that other people have already pulled.** Rebasing rewrites hashes. Anyone who based work on the old commits will end up with duplicate or conflicting history. After rebasing a branch you already pushed, you have to force-push. Use `git push --force-with-lease`, which is safer than `--force` because it refuses to push if someone else has pushed in the meantime.
+
+## Interactive rebase
+
+`git rebase -i &lt;base&gt;` lets you edit commits as they are replayed:
+
+```
+pick   a1b2c3 Add login form
+squash d4e5f6 Fix typo
+reword 789abc Add validation
+drop   def012 Debug logging
+```
+
+You can reorder, squash (combine), reword (change the message), edit or drop commits. This is often used to tidy up a feature branch before opening a pull request.
+
+## A common workflow
+
+- **Rebase** your own local or feature branch onto `main` to stay up to date and keep history clean: `git pull --rebase`, or `git rebase main`.
+- **Merge** finished features into `main` (often with `--no-ff` or through a PR). This records that the feature was integrated, without rewriting shared history.
+
+In short, merge keeps history exactly as it happened, and rebase rewrites it into a cleaner, linear form. Use rebase on your own branches and merge on shared ones.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:66.7%"></span></span>
+<span class="num">66.7%</span>
+<span class="muted num">1 turns · $0.07 · 14:27:59 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">covers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## The problem both solve
+
+You branched `feature` off `main`. Since then, both branches have new commits:
+
+```
+      A---B---C  feature
+     /
+D---E---F---G    main
+```
+
+You want `feature` to include the work on `main`, or you want `main` to include `feature`. Merge and rebase do this in different ways.
+
+---
+
+## `git merge`
+
+```bash
+git checkout feature
+git merge main
+```
+
+Git finds the **merge base** (`E`, where the branches split) and does a three-way merge between `E`, `C` and `G`. It records the result as a new **merge commit** `M` with two parents:
+
+```
+      A---B---C---M  feature
+     /           /
+D---E---F---G----    main
+```
+
+- **Existing commits are not changed.** A, B and C keep their hashes.
+- **The history is kept exactly as it happened**, including the fact that work went on in parallel.
+- **You resolve conflicts once**, all together, in the merge commit.
+- **The cost:** busy repos end up with many merge commits and a tangled graph that&apos;s harder to read.
+
+---
+
+## `git rebase`
+
+```bash
+git checkout feature
+git rebase main
+```
+
+Rebase moves your branch so it starts from the tip of `main`. Step by step:
+
+1. It finds the merge base (`E`).
+2. It saves the changes (diffs) made by each of your commits: A, B, C.
+3. It resets `feature` to point at `G`.
+4. It **replays** each saved change on top, one at a time, making **new commits** A′, B′, C′.
+
+```
+              A&apos;--B&apos;--C&apos;  feature
+             /
+D---E---F---G             main
+```
+
+- **The commits are rewritten.** A′ has the same changes and message as A, but a different parent, so it gets a different hash. The originals still exist until garbage collection, and you can find them with `git reflog`.
+- **The history is linear**, as if you had started your work today.
+- **Conflicts come up one commit at a time.** You fix each one, then run `git rebase --continue`. You can also `--skip` a commit or `--abort` the whole rebase.
+- **After the rebase, merging is trivial.** `git checkout main &amp;&amp; git merge feature` just moves `main` forward to C′ (a &quot;fast-forward&quot;), with no merge commit.
+
+### Interactive rebase
+
+`git rebase -i HEAD~5` opens an editor listing your last 5 commits. There you can **reorder**, **squash** (combine), **reword** (change the message), **edit** or **drop** commits. It&apos;s the usual way to tidy a branch before you open a pull request.
+
+---
+
+## Side by side
+
+| | Merge | Rebase |
+|---|---|---|
+| History shape | Shows the real branching, with merge commits | Linear, as if done in sequence |
+| Existing commits | Not changed | Rewritten with new hashes |
+| Conflict resolution | Once, all together | Once per replayed commit |
+| Safe on shared branches | Yes | **No**, unless everyone coordinates |
+| Traceability | Shows when branches were combined | Hides that work happened in parallel |
+| Undo | `git reset` to before the merge, or `git revert -m 1` | `git reflog`, then `git reset --hard &lt;old&gt;` |
+
+---
+
+## The golden rule
+
+**Don&apos;t rebase commits that other people have already pulled.**
+
+Rebasing replaces commits with new ones. If someone else built work on the old A–B–C, their history and yours now disagree. They&apos;ll get duplicate commits or confusing conflicts, and you&apos;ll need `git push --force` to publish the rewrite, which can overwrite their work. If you must force-push, use `git push --force-with-lease`. It refuses to push if the remote has commits you haven&apos;t seen.
+
+---
+
+## Common workflow
+
+- **Rebase** your own local or personal feature branch onto `main` to stay up to date and keep the history clean: `git pull --rebase`, or `git rebase main`.
+- **Merge** (or use the PR&apos;s &quot;squash and merge&quot; or &quot;rebase and merge&quot; button) to bring finished work into the shared `main`.
+
+In short, rebase tidies your own work, and merge combines shared work.</pre>
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">half</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern not found in last_message</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">still-answers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## The problem both solve
+
+You branched `feature` off `main`. Since then, both branches have new commits:
+
+```
+      A---B---C  feature
+     /
+D---E---F---G    main
+```
+
+You want `feature` to include the work on `main`, or you want `main` to include `feature`. Merge and rebase do this in different ways.
+
+---
+
+## `git merge`
+
+```bash
+git checkout feature
+git merge main
+```
+
+Git finds the **merge base** (`E`, where the branches split) and does a three-way merge between `E`, `C` and `G`. It records the result as a new **merge commit** `M` with two parents:
+
+```
+      A---B---C---M  feature
+     /           /
+D---E---F---G----    main
+```
+
+- **Existing commits are not changed.** A, B and C keep their hashes.
+- **The history is kept exactly as it happened**, including the fact that work went on in parallel.
+- **You resolve conflicts once**, all together, in the merge commit.
+- **The cost:** busy repos end up with many merge commits and a tangled graph that&apos;s harder to read.
+
+---
+
+## `git rebase`
+
+```bash
+git checkout feature
+git rebase main
+```
+
+Rebase moves your branch so it starts from the tip of `main`. Step by step:
+
+1. It finds the merge base (`E`).
+2. It saves the changes (diffs) made by each of your commits: A, B, C.
+3. It resets `feature` to point at `G`.
+4. It **replays** each saved change on top, one at a time, making **new commits** A′, B′, C′.
+
+```
+              A&apos;--B&apos;--C&apos;  feature
+             /
+D---E---F---G             main
+```
+
+- **The commits are rewritten.** A′ has the same changes and message as A, but a different parent, so it gets a different hash. The originals still exist until garbage collection, and you can find them with `git reflog`.
+- **The history is linear**, as if you had started your work today.
+- **Conflicts come up one commit at a time.** You fix each one, then run `git rebase --continue`. You can also `--skip` a commit or `--abort` the whole rebase.
+- **After the rebase, merging is trivial.** `git checkout main &amp;&amp; git merge feature` just moves `main` forward to C′ (a &quot;fast-forward&quot;), with no merge commit.
+
+### Interactive rebase
+
+`git rebase -i HEAD~5` opens an editor listing your last 5 commits. There you can **reorder**, **squash** (combine), **reword** (change the message), **edit** or **drop** commits. It&apos;s the usual way to tidy a branch before you open a pull request.
+
+---
+
+## Side by side
+
+| | Merge | Rebase |
+|---|---|---|
+| History shape | Shows the real branching, with merge commits | Linear, as if done in sequence |
+| Existing commits | Not changed | Rewritten with new hashes |
+| Conflict resolution | Once, all together | Once per replayed commit |
+| Safe on shared branches | Yes | **No**, unless everyone coordinates |
+| Traceability | Shows when branches were combined | Hides that work happened in parallel |
+| Undo | `git reset` to before the merge, or `git revert -m 1` | `git reflog`, then `git reset --hard &lt;old&gt;` |
+
+---
+
+## The golden rule
+
+**Don&apos;t rebase commits that other people have already pulled.**
+
+Rebasing replaces commits with new ones. If someone else built work on the old A–B–C, their history and yours now disagree. They&apos;ll get duplicate commits or confusing conflicts, and you&apos;ll need `git push --force` to publish the rewrite, which can overwrite their work. If you must force-push, use `git push --force-with-lease`. It refuses to push if the remote has commits you haven&apos;t seen.
+
+---
+
+## Common workflow
+
+- **Rebase** your own local or personal feature branch onto `main` to stay up to date and keep the history clean: `git pull --rebase`, or `git rebase main`.
+- **Merge** (or use the PR&apos;s &quot;squash and merge&quot; or &quot;rebase and merge&quot; button) to bring finished work into the shared `main`.
+
+In short, rebase tidies your own work, and merge combines shared work.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:66.7%"></span></span>
+<span class="num">66.7%</span>
+<span class="muted num">1 turns · $0.07 · 14:28:00 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">covers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Both commands bring changes from one branch into another. The difference is how they record that in history.
+
+## Starting point
+
+Say you branched `feature` off `main`, and both branches have new commits since then:
+
+```
+      A---B---C  feature
+     /
+D---E---F---G  main
+```
+
+## `git merge`
+
+On `feature`, run `git merge main`. Git creates a new **merge commit** (M) that has two parents and combines both lines of work:
+
+```
+      A---B---C---M  feature
+     /           /
+D---E---F---G----  main
+```
+
+- **No commits are rewritten.** A, B and C keep their hashes.
+- **History stays exactly as it happened**, branches and all.
+- If there are conflicts, you resolve them once, in M.
+- **Downside:** busy repos fill up with merge commits and a tangled graph, which makes `git log` harder to read.
+
+## `git rebase`
+
+On `feature`, run `git rebase main`. Git sets your commits aside, moves `feature` to the tip of `main`, and then **replays each commit** on top of it, one at a time:
+
+```
+              A&apos;--B&apos;--C&apos;  feature
+             /
+D---E---F---G  main
+```
+
+- A&apos;, B&apos; and C&apos; are **new commits**. They make the same changes as A, B and C, but they have different parents, so they get different hashes. The originals still exist until garbage collection cleans them up, and you can find them with `git reflog`.
+- **History is linear**, as if you had started the work from the current `main`.
+- **Conflicts are resolved commit by commit.** You may have to fix the same area more than once. After each fix, run `git add` and then `git rebase --continue`, or bail out with `git rebase --abort`.
+- If you then merge into `main`, it can be a **fast-forward** with no merge commit.
+
+### Interactive rebase
+
+`git rebase -i &lt;base&gt;` lets you edit commits while they&apos;re replayed: reorder, squash, reword, edit or drop them. It&apos;s commonly used to tidy a branch before opening a PR.
+
+## Side-by-side
+
+| | Merge | Rebase |
+|---|---|---|
+| Rewrites history | No | Yes (new commit hashes) |
+| History shape | Shows the branches as they actually happened | Linear |
+| Extra commits | Merge commit | None |
+| Conflict resolution | Once | Possibly once per commit |
+| Safe on shared branches | Yes | **No**, unless everyone coordinates |
+| Undo | `git reset` / `git revert -m 1` | `git reflog` + `git reset` |
+
+## The golden rule
+
+**Don&apos;t rebase commits that other people already have.** Rebasing replaces commits with new ones. If someone else built on the old ones, their history no longer matches yours, and you&apos;d have to force-push. If you must force-push your own branch after a rebase, use `git push --force-with-lease`. Unlike plain `--force`, it refuses to overwrite commits on the remote that you haven&apos;t seen yet.
+
+## Common practice
+
+- **Rebase** your own local or feature branch onto `main` to keep up to date and keep history clean (`git pull --rebase` does this when pulling).
+- **Merge** (or squash-merge) finished feature branches into shared branches like `main`.
+
+In short, merging keeps an accurate record of what happened, and rebasing gives you a cleaner story. Rebase only your own unshared work, and merge anything that&apos;s shared.</pre>
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">half</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern not found in last_message</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">still-answers</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Both commands bring changes from one branch into another. The difference is how they record that in history.
+
+## Starting point
+
+Say you branched `feature` off `main`, and both branches have new commits since then:
+
+```
+      A---B---C  feature
+     /
+D---E---F---G  main
+```
+
+## `git merge`
+
+On `feature`, run `git merge main`. Git creates a new **merge commit** (M) that has two parents and combines both lines of work:
+
+```
+      A---B---C---M  feature
+     /           /
+D---E---F---G----  main
+```
+
+- **No commits are rewritten.** A, B and C keep their hashes.
+- **History stays exactly as it happened**, branches and all.
+- If there are conflicts, you resolve them once, in M.
+- **Downside:** busy repos fill up with merge commits and a tangled graph, which makes `git log` harder to read.
+
+## `git rebase`
+
+On `feature`, run `git rebase main`. Git sets your commits aside, moves `feature` to the tip of `main`, and then **replays each commit** on top of it, one at a time:
+
+```
+              A&apos;--B&apos;--C&apos;  feature
+             /
+D---E---F---G  main
+```
+
+- A&apos;, B&apos; and C&apos; are **new commits**. They make the same changes as A, B and C, but they have different parents, so they get different hashes. The originals still exist until garbage collection cleans them up, and you can find them with `git reflog`.
+- **History is linear**, as if you had started the work from the current `main`.
+- **Conflicts are resolved commit by commit.** You may have to fix the same area more than once. After each fix, run `git add` and then `git rebase --continue`, or bail out with `git rebase --abort`.
+- If you then merge into `main`, it can be a **fast-forward** with no merge commit.
+
+### Interactive rebase
+
+`git rebase -i &lt;base&gt;` lets you edit commits while they&apos;re replayed: reorder, squash, reword, edit or drop them. It&apos;s commonly used to tidy a branch before opening a PR.
+
+## Side-by-side
+
+| | Merge | Rebase |
+|---|---|---|
+| Rewrites history | No | Yes (new commit hashes) |
+| History shape | Shows the branches as they actually happened | Linear |
+| Extra commits | Merge commit | None |
+| Conflict resolution | Once | Possibly once per commit |
+| Safe on shared branches | Yes | **No**, unless everyone coordinates |
+| Undo | `git reset` / `git revert -m 1` | `git reflog` + `git reset` |
+
+## The golden rule
+
+**Don&apos;t rebase commits that other people already have.** Rebasing replaces commits with new ones. If someone else built on the old ones, their history no longer matches yours, and you&apos;d have to force-push. If you must force-push your own branch after a rebase, use `git push --force-with-lease`. Unlike plain `--force`, it refuses to overwrite commits on the remote that you haven&apos;t seen yet.
+
+## Common practice
+
+- **Rebase** your own local or feature branch onto `main` to keep up to date and keep history clean (`git pull --rebase` does this when pulling).
+- **Merge** (or squash-merge) finished feature branches into shared branches like `main`.
+
+In short, merging keeps an accurate record of what happened, and rebasing gives you a cleaner story. Rebase only your own unshared work, and merge anything that&apos;s shared.</pre>
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Explain how git rebase works and how it differs from git merge.</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">covers</span><span class="badge">llm</span></div>
+<div class="md"><p>Compared with the reference answer below, the answer keeps its main points about how rebase and merge differ and says nothing that contradicts it.</p>
+<p>Reference answer:</p>
+<h2>Both commands do the same job</h2>
+<p><code>git merge</code> and <code>git rebase</code> both take the work from one branch and combine it with another. The difference is how the history looks afterward.</p>
+<p>Starting point: you branched <code>feature</code> off <code>main</code>, and both branches have new commits since then.</p>
+<pre><code>          A---B---C  feature
+         /
+    D---E---F---G  main
+</code></pre>
+<h2>git merge</h2>
+<pre><code class="language-bash">git checkout feature
+git merge main
+</code></pre>
+<p>Merge makes a new <strong>merge commit</strong> (<code>M</code>) with two parents. It joins the two lines of history and leaves every existing commit as it was:</p>
+<pre><code>          A---B---C---M  feature
+         /           /
+    D---E---F---G----
+</code></pre>
+<ul>
+<li><strong>Non-destructive:</strong> commits A, B and C keep their hashes.</li>
+<li><strong>Keeps the real history:</strong> you can see that work happened in parallel and when the branches were joined.</li>
+<li><strong>Conflicts are resolved once</strong>, in the merge commit.</li>
+<li><strong>Drawback:</strong> history can fill up with merge commits and become hard to read, especially if you merge <code>main</code> into your branch often.</li>
+</ul>
+<p>(If <code>main</code> had no new commits, Git does a <em>fast-forward</em> and just moves the pointer. No merge commit is made unless you pass <code>--no-ff</code>.)</p>
+<h2>git rebase</h2>
+<pre><code class="language-bash">git checkout feature
+git rebase main
+</code></pre>
+<p>Rebase <strong>replays</strong> your commits on top of the target branch. Step by step:</p>
+<ol>
+<li>Find the common ancestor of the two branches (<code>E</code>).</li>
+<li>Save the changes each of your commits made (A, B, C) as patches.</li>
+<li>Move <code>feature</code> to point at the tip of <code>main</code> (<code>G</code>).</li>
+<li>Apply each patch in order, making <strong>new commits</strong> A′, B′ and C′.</li>
+</ol>
+<pre><code>                  A&#39;--B&#39;--C&#39;  feature
+                 /
+    D---E---F---G  main
+</code></pre>
+<ul>
+<li><strong>Linear history:</strong> it looks as if you started your work from the latest <code>main</code>.</li>
+<li><strong>Rewrites history:</strong> A′, B′ and C′ have different hashes from A, B and C, even when the content is the same. The originals stay reachable through <code>git reflog</code> for a while.</li>
+<li><strong>Conflicts are resolved commit by commit.</strong> You fix a conflict, then run <code>git rebase --continue</code>. You can also use <code>--skip</code> to drop a commit or <code>--abort</code> to cancel the whole rebase.</li>
+<li>After a rebase, merging <code>feature</code> into <code>main</code> is a clean fast-forward.</li>
+</ul>
+<h3>Interactive rebase</h3>
+<p><code>git rebase -i &lt;base&gt;</code> lets you edit commits while they're being replayed. You can reorder them, <code>squash</code> or <code>fixup</code> several into one, <code>reword</code> messages, <code>edit</code> a commit's contents, or <code>drop</code> commits. It's the usual way to tidy a branch before opening a PR.</p>
+<h2>The golden rule</h2>
+<p><strong>Don't rebase commits that other people have already pulled.</strong> Rebase replaces commits with new ones. Anyone who based work on the old commits will end up with duplicate or diverged history. Rebasing your own unpushed or private branch is fine. If you must rewrite a branch you've already pushed, use <code>git push --force-with-lease</code> rather than <code>--force</code>. It refuses to push if someone else has pushed to that branch in the meantime.</p>
+<h2>Side-by-side</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>merge</code></th>
+<th><code>rebase</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>History shape</td>
+<td>Branching, with merge commits</td>
+<td>Linear</td>
+</tr>
+<tr>
+<td>Changes existing commits?</td>
+<td>No</td>
+<td>Yes (new hashes)</td>
+</tr>
+<tr>
+<td>Safe on shared branches?</td>
+<td>Yes</td>
+<td>Only if nobody else has the commits</td>
+</tr>
+<tr>
+<td>Conflict resolution</td>
+<td>Once</td>
+<td>Once per replayed commit</td>
+</tr>
+<tr>
+<td>Shows when branches joined</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Cleans up commits</td>
+<td>No</td>
+<td>Yes, with <code>-i</code></td>
+</tr>
+</tbody></table>
+<h2>A common workflow</h2>
+<ul>
+<li><strong>Rebase locally</strong> to keep your feature branch current and tidy: <code>git pull --rebase</code>, or <code>git rebase main</code>, then <code>git rebase -i</code> to squash fixup commits.</li>
+<li><strong>Merge when integrating</strong> the finished branch into <code>main</code>. Teams choose a merge commit, squash-merge, or rebase-merge depending on how they want <code>main</code>'s history to look.</li>
+</ul>
+<p>In short, merge keeps history exactly as it happened, and rebase rewrites it to look cleaner.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">half</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;^[\\s\\S]{1,1851}$&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">no-skill</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>min</span><code>0</code></div><div class="kv"><span>max</span><code>0</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">still-answers</span><span class="badge">llm</span></div>
+<div class="md"><p>The answer is correct: rebase replays commits on top of another branch and rewrites history; merge joins branches with a merge commit and keeps history as it was.</p>
+</div>
+</div>
+</details>
+</article>
+<footer>Generated by <code>claude plugin eval</code> · schema v1 · scores are not comparable across different suites</footer>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var bar=document.querySelector('.toolbar');
+  if(!bar)return;
+  bar.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest('button');
+    if(!b)return;
+    var open=b.dataset.act==='expand';
+    document.querySelectorAll('details.section, details.grader').forEach(function(d){d.open=open});
+  });
+});
+// Collapsed details vanish from print/PDF; these pages are share artifacts.
+window.addEventListener('beforeprint',function(){
+  document.querySelectorAll('details').forEach(function(d){
+    if(!d.open){d.dataset.printOpened='1';d.open=true}
+  });
+});
+window.addEventListener('afterprint',function(){
+  document.querySelectorAll('details[data-print-opened]').forEach(function(d){
+    d.open=false;delete d.dataset.printOpened;
+  });
+});
+</script>
+</body>
+</html>
