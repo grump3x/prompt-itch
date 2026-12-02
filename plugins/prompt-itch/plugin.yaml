@@ -1,0 +1,4 @@
+# Hermes Agent manifest. Claude Code reads .claude-plugin/plugin.json; the version and the
+# description live there. __init__.py maps the plugin onto Hermes.
+name: prompt-itch
+description: "prompt-itch for Hermes: the skills of skills/."
