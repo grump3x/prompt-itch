@@ -1,4 +1,5 @@
 name: prompt-itch
+version: 0.3.0
 description: >
   Hermes adapter for the prompt-itch Claude Code plugin. It registers the plugin skills as
   prompt-itch:<skill> and applies the forced output style as plugin context in each new session.
