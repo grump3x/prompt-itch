@@ -1,5 +1,5 @@
 ---
-name: unstaged
+name: pair
 description: Edit the code. Do not stage or commit without an explicit order.
 argument-hint: "[task]"
 disable-model-invocation: true
