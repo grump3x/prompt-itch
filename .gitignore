@@ -1,2 +1,3 @@
-**/evals/results/*/aggregate-result.json
+plugins/prompt-itch/evals/
 __pycache__/
+plugins/prompt-itch/.claude-plugin/types/
