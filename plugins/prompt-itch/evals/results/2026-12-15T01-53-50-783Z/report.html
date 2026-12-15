@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eval report — prompt-itch v0.4.0</title>
+</head>
+<body>
+<style>
+:root{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}}
+:root[data-theme="dark"]{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}
+:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+header h1{margin:2px 0 0;font-size:24px;font-weight:600;line-height:1.25;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--ink-2);font-size:13px}
+.meta .num{font-variant-numeric:tabular-nums lining-nums}
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;
+  border:1px solid var(--hairline);background:var(--surface);font-size:13px}
+.banner .chip-warn{color:var(--warning);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:4px}
+.tile .label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.tile .value{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums lining-nums;line-height:1.1}
+.tile.hero .value{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:48px}
+.tile .sub{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.tile .value.delta-pos{color:var(--delta-good)}
+.tile .value.delta-neg{color:var(--critical)}
+.toolbar{display:flex;gap:8px;justify-content:flex-end}
+.toolbar button{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--hairline);border-radius:6px;padding:4px 10px;cursor:pointer}
+.toolbar button:hover{color:var(--ink)}
+.toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.case{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:18px 20px;
+  display:flex;flex-direction:column;gap:10px}
+.case-regressed{border-left:3px solid var(--critical)}
+.verdict{margin:6px 0 0;font-size:15px}
+.verdict .delta{font-size:15px}
+.flag{font-size:11px;font-weight:600;color:var(--warning);white-space:nowrap}
+.star{color:var(--warning);font-size:.45em;vertical-align:super;line-height:0;cursor:help}
+.legend summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.legend-list{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-2)}
+.case-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.case-head h2{margin:0;font-size:16px;font-weight:600}
+.case-head .spacer{flex:1}
+.case-score{font-size:15px;font-weight:600}
+.mono{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.muted{color:var(--ink-3);font-size:12px}
+.meter{display:inline-block;position:relative;width:120px;height:6px;border-radius:4px;background:var(--grid);
+  vertical-align:middle}
+.meter>span{display:block;height:100%;border-radius:4px;max-width:100%}
+.meter .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-3);border-radius:1px}
+.m-accent>span{background:var(--accent)}
+.m-base>span{background:var(--base-fill)}
+.delta{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.delta-pos{color:var(--delta-good)}
+.delta-neg{color:var(--critical)}
+.delta-zero{color:var(--ink-3)}
+details.section{border-top:1px solid var(--grid);padding-top:10px}
+details.section>summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--ink-2);list-style-position:outside;margin-left:2px}
+details.section>summary:hover{color:var(--ink)}
+details.section[open]>summary{margin-bottom:8px}
+.md{display:flex;flex-direction:column;gap:8px;background:var(--inset);border-radius:8px;
+  padding:12px 14px;overflow-wrap:break-word}
+.md>:first-child{margin-top:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:4px 0 0;font-size:1em;font-weight:600;line-height:1.3}
+.md p,.md ul,.md ol,.md blockquote,.md table,.md pre,.md hr{margin:0}
+.md ul,.md ol{display:flex;flex-direction:column;gap:4px;padding-left:20px}
+.md blockquote{border-left:2px solid var(--hairline);padding-left:10px;color:var(--ink-2)}
+.md :not(pre)>code{background:var(--inset);padding:1px 4px;border-radius:4px;
+  font:.92em "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre{background:var(--inset);border:1px solid var(--hairline);padding:10px 12px;border-radius:6px;
+  overflow-x:auto;font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre code{background:none;padding:0;font:inherit}
+.md table{width:100%;border-collapse:collapse}
+.md th,.md td{padding:5px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--grid)}
+.md th{font-weight:600;color:var(--ink-2)}
+.md a{color:var(--accent);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.grader-def{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.grader-def+.grader-def{border-top:1px solid var(--grid)}
+.grader-def-head{display:flex;align-items:baseline;gap:8px}
+.grader-name{font:13px "SF Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+.badge{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);
+  border:1px solid var(--hairline);border-radius:999px;padding:1px 8px}
+.config{display:flex;flex-direction:column;gap:2px;background:var(--inset);border-radius:8px;padding:10px 14px}
+.config code{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.arm{display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.arm+.arm{border-top:1px dashed var(--grid);margin-top:4px;padding-top:12px}
+.arm-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.arm-label{font-size:13px;font-weight:600}
+.run{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.run-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.run-title{font-size:12px;font-weight:600;color:var(--ink-2)}
+.run-error .explanation{color:var(--ink-2)}
+.note{font-size:12px;color:var(--ink-2)}
+.graders{display:flex;flex-direction:column;gap:4px}
+details.grader{border-radius:6px}
+details.grader>summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:3px 4px;
+  border-radius:6px;list-style:none}
+details.grader>summary::-webkit-details-marker{display:none}
+details.grader>summary::before{content:'▸';font-size:10px;color:var(--ink-3);flex:none;
+  transition:transform .12s ease}
+details.grader[open]>summary::before{transform:rotate(90deg)}
+details.grader>summary:hover{background:var(--inset)}
+details.grader>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.grader-body{padding:6px 8px 8px 24px;display:flex;flex-direction:column;gap:6px}
+.chip{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.chip-pass{color:var(--good);border:1px solid currentColor}
+.chip-fail{color:var(--critical);border:1px solid currentColor}
+.chip.chip-warn{color:var(--warning);border:1px solid currentColor}
+.explanation{margin:0;font-size:13px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:break-word}
+.kv{display:flex;gap:8px;font-size:12px;color:var(--ink-3)}
+.votes{font-variant-numeric:tabular-nums;letter-spacing:.1em}
+pre.evidence{margin:0;background:var(--inset);border:1px solid var(--hairline);border-radius:6px;
+  padding:8px 10px;overflow-x:auto;max-height:320px;
+  font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:break-word}
+footer{color:var(--ink-3);font-size:12px;text-align:center;padding-top:8px}
+@media (prefers-reduced-motion:no-preference){
+  details.grader>summary,.toolbar button{transition:background .12s ease,color .12s ease}
+}
+@media (prefers-reduced-motion:reduce){
+  details.grader>summary::before{transition:none}
+}
+@media print{
+  :root,:root[data-theme="dark"],:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+  body{background:#fff}
+  .toolbar{display:none}
+  .case,.run,.grader-def{break-inside:avoid}
+  pre.evidence{max-height:none}
+}
+</style>
+<div class="wrap">
+<header>
+<div class="eyebrow">Plugin eval report</div>
+<h1>prompt-itch v0.4.0</h1>
+
+<div class="meta">
+<span class="mono">.</span>
+<span>Claude Code v2.1.336</span>
+<span class="num">2026-12-15 01:53 UTC</span>
+<span class="num">1m 49s</span>
+<span class="num">$0.64</span>
+<span class="num">1 runs</span>
+
+
+
+<span>judge opus</span>
+<span class="num">threshold 100%</span>
+<span>filtered: --case airflow-releases</span>
+</div>
+</header>
+
+<section class="tiles">
+<div class="tile hero"><span class="label">Suite score</span><span class="value">75%</span><span class="sub">mean of per-case scores</span></div>
+
+<div class="tile"><span class="label">Cases</span><span class="value num">1</span><span class="sub">0 of 1 ≥ 100% threshold</span></div>
+<div class="tile"><span class="label">Perfect runs</span><span class="value num">0%</span><span class="sub">runs where every grader passed</span></div>
+</section>
+<details class="section legend">
+<summary>How to read this report</summary>
+<ul class="legend-list">
+<li>A run's score is the weighted fraction of its graders that passed; a "perfect" run passed every grader.</li>
+<li>A case's score is the mean of its runs; a case passes when its score is at or above the 100% threshold (the tick on each case bar).</li>
+<li>The suite score is the mean of the per-case scores.</li>
+<li>Judge votes are independent samples of the LLM judge; the majority decides pass or fail.</li>
+<li><strong>No baseline arm was run</strong> (ablation off) — this report shows absolute scores only and cannot say whether the plugin caused them. Re-run with <code>--ablation with-without</code> to measure the plugin’s effect.</li>
+
+</ul>
+</details>
+<div class="toolbar"><button type="button" data-act="expand">Expand all</button><button type="button" data-act="collapse">Collapse all</button></div>
+<article class="case" id="case-1">
+<div class="case-head">
+<h2>airflow-releases</h2>
+<span class="muted mono">evals/airflow-releases</span>
+<span class="spacer"></span>
+
+
+
+<span class="meter m-accent" aria-hidden="true"><span style="width:75.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">75%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">Runs</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:75.0%"></span></span>
+<span class="num">75%</span>
+<span class="muted num">0% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:75.0%"></span></span>
+<span class="num">75%</span>
+<span class="muted num">5 turns · $0.64 · 01:53:50 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">checked</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">{&quot;type&quot;:&quot;system&quot;,&quot;subtype&quot;:&quot;ui_log&quot;,&quot;plugin&quot;:&quot;prompt-itch&quot;,&quot;text&quot;:&quot;its skill.prompt hook was skipped. \&quot;cc-plugin-sec-default\&quot; runs first and sent the event on past it.&quot;,&quot;uuid&quot;:&quot;1e039b85-6281-49f6-9828-31bb1600f84b&quot;,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;written_at&quot;:&quot;2026-12-15T01:53:52.340Z&quot;}
+{&quot;type&quot;:&quot;system&quot;,&quot;subtype&quot;:&quot;init&quot;,&quot;cwd&quot;:&quot;/tmp/claude-eval-J2WZJM/home/cwd&quot;,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;tools&quot;:[&quot;Task&quot;,&quot;Bash&quot;,&quot;Glob&quot;,&quot;Grep&quot;,&quot;Read&quot;,&quot;Skill&quot;,&quot;TaskStop&quot;,&quot;ToolSearch&quot;,&quot;WebFetch&quot;,&quot;WebSearch&quot;],&quot;mcp_servers&quot;:[],&quot;model&quot;:&quot;claude-opus-5-5&quot;,&quot;permissionMode&quot;:&quot;dontAsk&quot;,&quot;slash_commands&quot;:[&quot;deep-research&quot;,&quot;prompt-itch:dolbi-ego&quot;,&quot;prompt-itch:q&quot;,&quot;prompt-itch:tldr&quot;,&quot;dataviz&quot;,&quot;update-config&quot;,&quot;verify&quot;,&quot;debug&quot;,&quot;code-review&quot;,&quot;simplify&quot;,&quot;batch&quot;,&quot;fewer-permission-prompts&quot;,&quot;doctor&quot;,&quot;loop&quot;,&quot;schedule&quot;,&quot;claude-api&quot;,&quot;workflow-authoring&quot;,&quot;run&quot;,&quot;run-skill-generator&quot;,&quot;plugin-authoring&quot;,&quot;agents&quot;,&quot;auto-mode-setup&quot;,&quot;autocompact&quot;,&quot;clear&quot;,&quot;color&quot;,&quot;compact&quot;,&quot;config&quot;,&quot;output-style&quot;,&quot;context&quot;,&quot;effort&quot;,&quot;fast&quot;,&quot;focus&quot;,&quot;heapdump&quot;,&quot;init&quot;,&quot;mcp&quot;,&quot;model&quot;,&quot;__remote-workflow&quot;,&quot;workflow-launch-exec&quot;,&quot;reload-plugins&quot;,&quot;reload-skills&quot;,&quot;rename&quot;,&quot;security-review&quot;,&quot;usage-credits&quot;,&quot;extra-usage&quot;,&quot;usage&quot;,&quot;insights&quot;,&quot;recap&quot;,&quot;goal&quot;,&quot;list-agents&quot;,&quot;team-onboarding&quot;],&quot;terminal_slash_commands&quot;:[&quot;doctor&quot;,&quot;color&quot;,&quot;focus&quot;,&quot;reload-plugins&quot;],&quot;apiKeySource&quot;:&quot;none&quot;,&quot;claude_code_version&quot;:&quot;2.1.336&quot;,&quot;output_style&quot;:&quot;default&quot;,&quot;agents&quot;:[&quot;claude&quot;,&quot;Explore&quot;,&quot;general-purpose&quot;,&quot;Plan&quot;,&quot;statusline-setup&quot;],&quot;skills&quot;:[&quot;deep-research&quot;,&quot;prompt-itch:dolbi-ego&quot;,&quot;prompt-itch:q&quot;,&quot;prompt-itch:tldr&quot;,&quot;dataviz&quot;,&quot;update-config&quot;,&quot;verify&quot;,&quot;debug&quot;,&quot;code-review&quot;,&quot;simplify&quot;,&quot;batch&quot;,&quot;fewer-permission-prompts&quot;,&quot;doctor&quot;,&quot;loop&quot;,&quot;schedule&quot;,&quot;claude-api&quot;,&quot;workflow-authoring&quot;,&quot;run&quot;,&quot;run-skill-generator&quot;,&quot;plugin-authoring&quot;],&quot;plugins&quot;:[{&quot;name&quot;:&quot;prompt-itch&quot;,&quot;path&quot;:&quot;/home/timokhov/Repos/prompt-itch/plugins/prompt-itch&quot;,&quot;source&quot;:&quot;prompt-itch@inline&quot;,&quot;version&quot;:&quot;0.4.0&quot;},{&quot;name&quot;:&quot;cc-plugin-sec-default&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-sec-default@builtin&quot;},{&quot;name&quot;:&quot;cc-plugin-agents-md&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-agents-md@builtin&quot;},{&quot;name&quot;:&quot;cc-plugin-privacy&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-privacy@builtin&quot;},{&quot;name&quot;:&quot;cc-plugin-plugin-authoring&quot;,&quot;path&quot;:&quot;builtin&quot;,&quot;source&quot;:&quot;cc-plugin-plugin-authoring@builtin&quot;}],&quot;capabilities&quot;:[&quot;interrupt_receipt_v1&quot;,&quot;interrupt_cancel_queued_v1&quot;,&quot;interrupt_send_now_v1&quot;,&quot;interrupt_requeue_taken_v1&quot;,&quot;msg_lifecycle_v1&quot;,&quot;request_marker_lists_v1&quot;,&quot;ask_user_question_unanswered_v1&quot;,&quot;lifecycle_wakeup_source_v1&quot;,&quot;sdk_mcp_tools_list_changed&quot;,&quot;sdk_mcp_manifests&quot;,&quot;mcp_read_resource_v1&quot;,&quot;mcp_tool_ui_meta_v1&quot;,&quot;ui_surface_v1&quot;,&quot;mcp_call_result_not_for_model_v1&quot;,&quot;mcp_call_soft_error_result_v1&quot;,&quot;mcp_call_check_permissions_v1&quot;,&quot;voice_call_talk_line_v1&quot;,&quot;withdrawn_files_note_v2&quot;,&quot;withdrawn_tools_v1&quot;,&quot;file_attachments_keep_existing_v1&quot;,&quot;ui_pane_widget_v1&quot;,&quot;reload_plugins_refuse_if_busy_v1&quot;,&quot;get_usage_detached_v1&quot;,&quot;lifecycle_idle_v1&quot;,&quot;comment_images_v1&quot;],&quot;analytics_disabled&quot;:true,&quot;product_feedback_disabled&quot;:false,&quot;served_by_anthropic&quot;:true,&quot;uuid&quot;:&quot;ca373b3e-b916-4b25-ae08-7a7ca120f288&quot;,&quot;sandbox_enabled&quot;:true,&quot;memory_paths&quot;:{&quot;auto&quot;:&quot;/tmp/claude-eval-J2WZJM/config/projects/-tmp-claude-eval-J2WZJM-home/memory/&quot;},&quot;original_cwd&quot;:&quot;/tmp/claude-eval-J2WZJM/home/cwd&quot;,&quot;additional_directories&quot;:[],&quot;messaging_socket_path&quot;:&quot;/tmp/claude-eval-J2WZJM/tmp/cc-socks/820335.sock&quot;,&quot;fast_mode_state&quot;:&quot;off&quot;,&quot;fast_mode_disabled_reason&quot;:&quot;sdk_opt_in_required&quot;,&quot;per_turn_effort_active&quot;:true,&quot;ultrathink_available&quot;:false,&quot;ultrathink_typed_raises&quot;:false,&quot;view_mode&quot;:&quot;default&quot;,&quot;written_at&quot;:&quot;2026-12-15T01:53:52.375Z&quot;}
+{&quot;type&quot;:&quot;system&quot;,&quot;subtype&quot;:&quot;thinking_tokens&quot;,&quot;estimated_tokens&quot;:50,&quot;estimated_tokens_delta&quot;:50,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;uuid&quot;:&quot;173c0538-2c8d-4659-9d60-0ba17c5cd5b9&quot;}
+{&quot;type&quot;:&quot;system&quot;,&quot;subtype&quot;:&quot;thinking_tokens&quot;,&quot;estimated_tokens&quot;:234,&quot;estimated_tokens_delta&quot;:184,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;uuid&quot;:&quot;d782fc09-dd9d-47c4-91f1-5648e69f99d0&quot;}
+{&quot;type&quot;:&quot;assistant&quot;,&quot;message&quot;:{&quot;model&quot;:&quot;claude-opus-5-5&quot;,&quot;id&quot;:&quot;msg_011Ci2gEWSkCwz2141EokpDF&quot;,&quot;type&quot;:&quot;message&quot;,&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:[{&quot;type&quot;:&quot;thinking&quot;,&quot;thinking&quot;:&quot;&quot;,&quot;signature&quot;:&quot;CAQSnQcKEAgUGAI4AUIIdGhpbmtpbmcSDNVXBmpqRsQkf2+xURoM3Aaakk/OzJy2UOObIjBh+VjnbsF3c+gahbl4SKPAap1lBQVOWfs77ivO7/+qkvUYcwUL2EB/17Xwu2Nrs3Mquga4Hj6FZyHRM8B97pZk8Yrdcp03VlioBqH7/QUzKYc3H/dSQ1z/hzbpaxjQ1icyc9Tl0Ylj1iMNcRWC1MsuzrXia6DkpSWmRlYHJl11n1GTpycdgCu4H/544SUUscva0/OLYR8//fUTsGEc13624NbUEm54JZKMqzOzY30VNK4TidiikXX1T4Pdo8CfN4Z/twWeJChYdMFZ0h3gu9fXi28NP0tqb7yb3nyIsG04k1KY057tEEYifBcs1noZCQDcBkNtHhLzxMZ3wqwzH7PTjOHI27OY39K33npyNBTI1Ilic8ObBzXcI7ihBtfQvZNQyokvARWqTRGBMlN96W8glgba3KZnqxBtQ3GqAfzSHbdm0SEd54lyfhoiXwiiamMpMfhsDAx2skxChXg52JjEHym9RF5SpzP8eu7fprVSSjlLhH5j9/BwP8A/4IOCb4msFlKxSEjn6oC+1v6SdmV269K8sFwpoXJbIoUxKOPdjhGpcZdltJmfc+LtuByRkAYLplz8ShrExkLpBZhJcr47z7tzqhlyvW+nUtIKpq7TxIe55OWn0396jERkTKGASzK/7La1xSThxxQqOU9JT/2CjBGHBIhCx8iPa8F2uxPBCgwFKWPvBAnisHQYqN0L9PgyMQsG+YWm1cXHpUwIBUldA8dcf0QQ7yf8wkJfQNUh5TPAlbG4pAfmgwFCiVi2jjPnBLGY/bhMuiz52NcEXDoaXXnHy1VswLXtzXhRrxnpuPRSm2Wji/fbj5qA/mImOMctG5akImBHhQOChS7B7XrA1NljTQ/JUo0OrYqZrrMLWWNpF1AGpz/nxOYW6SX80QcJh7Jdp8i54FtwhXTC6cT/gkbQsKDskhwpn53LWMUAbSNQ4EdGcjlGQtlv4NwKBfksUCloSNPNhCfbNxj1gTccN/oEbL5wJEm2Aez9ZmSU60saWFdhiIG6B99URbEPdlE29DaD+edC5DFdpqP+H8ZTdn2sNskYb8VXyvycaA7lXsO8tBG+fRv7eU0YiHoUXAaLX7zXleEspM+SsJH+CiNF6JOF2f2wPF5Puy5QoSQFqn+DQanl9fJ2Zj6+hwfyn4kP1MutFxfmT2n+6q9sGAE=&quot;}],&quot;container&quot;:null,&quot;stop_reason&quot;:null,&quot;stop_sequence&quot;:null,&quot;stop_details&quot;:null,&quot;usage&quot;:{&quot;input_tokens&quot;:2,&quot;cache_creation_input_tokens&quot;:9664,&quot;cache_read_input_tokens&quot;:7015,&quot;cache_creation&quot;:{&quot;ephemeral_5m_input_tokens&quot;:0,&quot;ephemeral_1h_input_tokens&quot;:9664},&quot;output_tokens&quot;:8,&quot;service_tier&quot;:&quot;standard&quot;,&quot;inference_geo&quot;:&quot;global&quot;,&quot;speed&quot;:&quot;standard&quot;},&quot;input_transformations&quot;:[],&quot;diagnostics&quot;:null,&quot;context_management&quot;:null},&quot;parent_tool_use_id&quot;:null,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;uuid&quot;:&quot;6d658b2d-ffa5-4f4d-9f22-bd86081d9218&quot;,&quot;timestamp&quot;:&quot;2026-12-15T01:53:54.504Z&quot;,&quot;request_id&quot;:&quot;req_011Ci2gEWPX8AAjgGChRXsAw&quot;,&quot;thinking_duration_ms&quot;:775,&quot;thinking_display&quot;:&quot;updates&quot;}
+{&quot;type&quot;:&quot;assistant&quot;,&quot;message&quot;:{&quot;model&quot;:&quot;claude-opus-5-5&quot;,&quot;id&quot;:&quot;msg_011Ci2gEWSkCwz2141EokpDF&quot;,&quot;type&quot;:&quot;message&quot;,&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:[{&quot;type&quot;:&quot;tool_use&quot;,&quot;id&quot;:&quot;toolu_01JiviKEYbPg1J3oR2L2SdCM&quot;,&quot;name&quot;:&quot;Bash&quot;,&quot;input&quot;:{&quot;command&quot;:&quot;cd $TMPDIR &amp;&amp; git ls-remote --heads https://github.com/apache/airflow.git | grep -vE &apos;refs/heads/(dependabot|backport|constraints-.*-[0-9a-f]{7})&apos; | awk &apos;{print $2}&apos; | head -80; echo ---; git ls-remote --tags --refs https://github.com/apache/airflow.git | awk &apos;{print $2}&apos; | sed &apos;s#refs/tags/##&apos; | sort -V | tail -60&quot;,&quot;description&quot;:&quot;List Airflow branches and tags from GitHub&quot;},&quot;caller&quot;:{&quot;type&quot;:&quot;direct&quot;}}],&quot;container&quot;:null,&quot;stop_reason&quot;:null,&quot;stop_sequence&quot;:null,&quot;stop_details&quot;:null,&quot;usage&quot;:{&quot;input_tokens&quot;:2,&quot;cache_creation_input_tokens&quot;:9664,&quot;cache_read_input_tokens&quot;:7015,&quot;cache_creation&quot;:{&quot;ephemeral_5m_input_tokens&quot;:0,&quot;ephemeral_1h_input_tokens&quot;:9664},&quot;output_tokens&quot;:8,&quot;service_tier&quot;:&quot;standard&quot;,&quot;inference_geo&quot;:&quot;global&quot;,&quot;speed&quot;:&quot;standard&quot;},&quot;input_transformations&quot;:[],&quot;diagnostics&quot;:null,&quot;context_management&quot;:null},&quot;parent_tool_use_id&quot;:null,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;uuid&quot;:&quot;3894ae01-a5c2-47b2-80a7-63eec708ed36&quot;,&quot;timestamp&quot;:&quot;2026-12-15T01:53:56.374Z&quot;,&quot;request_id&quot;:&quot;req_011Ci2gEWPX8AAjgGChRXsAw&quot;}
+{&quot;type&quot;:&quot;system&quot;,&quot;subtype&quot;:&quot;permission_denied&quot;,&quot;tool_name&quot;:&quot;Bash&quot;,&quot;tool_use_id&quot;:&quot;toolu_01JiviKEYbPg1J3oR2L2SdCM&quot;,&quot;decision_reason_type&quot;:&quot;mode&quot;,&quot;message&quot;:&quot;Permission to use Bash has been denied because Claude Code is running in don&apos;t ask mode. A denial means the user declined the action. Do not retry the same or an equivalent call; adjust your approach or ask the user. If you believe this capability is essential to complete the user&apos;s request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed.&quot;,&quot;uuid&quot;:&quot;6a6f9bf2-e932-402c-9c21-c5561f216deb&quot;,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;written_at&quot;:&quot;2026-12-15T01:53:56.430Z&quot;}
+{&quot;type&quot;:&quot;user&quot;,&quot;message&quot;:{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:[{&quot;type&quot;:&quot;tool_result&quot;,&quot;content&quot;:&quot;Permission to use Bash has been denied because Claude Code is running in don&apos;t ask mode. A denial means the user declined the action. Do not retry the same or an equivalent call; adjust your approach or ask the user. If you believe this capability is essential to complete the user&apos;s request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed.&quot;,&quot;is_error&quot;:true,&quot;tool_use_id&quot;:&quot;toolu_01JiviKEYbPg1J3oR2L2SdCM&quot;}]},&quot;parent_tool_use_id&quot;:null,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;uuid&quot;:&quot;bb9a8124-d422-4402-8904-ec9285aac300&quot;,&quot;timestamp&quot;:&quot;2026-12-15T01:53:56.431Z&quot;,&quot;tool_use_result&quot;:&quot;Error: Permission to use Bash has been denied because Claude Code is running in don&apos;t ask mode. A denial means the user declined the action. Do not retry the same or an equivalent call; adjust your approach or ask the user. If you believe this capability is essential to complete the user&apos;s request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed.&quot;,&quot;tool_result_meta&quot;:[{&quot;id&quot;:&quot;toolu_01JiviKEYbPg1J3oR2L2SdCM&quot;,&quot;non_execution_kind&quot;:&quot;permission-rule&quot;,&quot;refused_by&quot;:&quot;dont_ask&quot;,&quot;permission_decision&quot;:{&quot;decision&quot;:&quot;reject&quot;,&quot;source&quot;:&quot;config&quot;,&quot;reason_type&quot;:&quot;mode&quot;}}]}
+{&quot;type&quot;:&quot;rate_limit_event&quot;,&quot;rate_limit_info&quot;:{&quot;status&quot;:&quot;allowed&quot;,&quot;resetsAt&quot;:1797312600,&quot;rateLimitType&quot;:&quot;five_hour&quot;,&quot;overageStatus&quot;:&quot;rejected&quot;,&quot;overageDisabledReason&quot;:&quot;org_level_disabled&quot;,&quot;isUsingOverage&quot;:false,&quot;unifiedWindows&quot;:{&quot;five_hour&quot;:{&quot;utilization&quot;:0.63,&quot;resetsAt&quot;:1797312600,&quot;status&quot;:&quot;allowed&quot;},&quot;seven_day&quot;:{&quot;utilization&quot;:0.38,&quot;resetsAt&quot;:1797595200,&quot;status&quot;:&quot;allowed&quot;}}},&quot;uuid&quot;:&quot;b91043ab-a9f1-4e46-b453-7a06ce19be45&quot;,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;written_at&quot;:&quot;2026-12-15T01:53:56.448Z&quot;}
+{&quot;type&quot;:&quot;system&quot;,&quot;subtype&quot;:&quot;thinking_tokens&quot;,&quot;estimated_tokens&quot;:50,&quot;estimated_tokens_delta&quot;:50,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;uuid&quot;:&quot;450c31f2-c43b-4b33-a31d-15418de25dcc&quot;}
+{&quot;type&quot;:&quot;system&quot;,&quot;subtype&quot;:&quot;thinking_tokens&quot;,&quot;estimated_tokens&quot;:232,&quot;estimated_tokens_delta&quot;:182,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;uuid&quot;:&quot;f301437d-5921-441b-b88f-d025b8c08a21&quot;}
+{&quot;type&quot;:&quot;assistant&quot;,&quot;message&quot;:{&quot;model&quot;:&quot;claude-opus-5-5&quot;,&quot;id&quot;:&quot;msg_011Ci2gEmkjrz8a9UPWU1xaz&quot;,&quot;type&quot;:&quot;message&quot;,&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:[{&quot;type&quot;:&quot;thinking&quot;,&quot;thinking&quot;:&quot;&quot;,&quot;signature&quot;:&quot;CAQSlwcKEAgUGAI4AUIIdGhpbmtpbmcSDF37lYM7cXS9gvuQ8xoMtRPirlCDhYgtpJN9IjA6UoOb0M9U+yDrHcqMAL0s0E5+q8+ZJ7jUfyTJ1JSciq4XjljvoMll4NpHdy8r+y4qtAbuGDKai2aF9t5Z/F4/r7EHyTtsy+RH8aOZMlGekQUmxPceHQmhXEtvzazDfaXyM1sTdjhJeZGCJAsMkd+K70DZs+/3IAXEtwac+n1+aSjGqN5AbeduRdR5/PmxycYJuuoXRVzRJsQWcf0p8ocdHyC4VGl48apjxn/9py8PsglmPi0A/8ROpJsCWMzeOh/BXya7Ecl5yQkVP6FfnhkvuPoxmumkWfqFBt77BZwC0DNIgVB2jClP5A0WPP4yH13njWZBo2mr9B7qlMBHSOfseNGXrhtHbALRwLUMklSKG1bk5ZwEOuVrcK1K2wSfF6VOU//J20KnSQ3F3LgY2YvWFak8i7kRVO8FidxWRJLEhdSyqyQW70aPtx63+2bxWRYExUo7TNeSP2BAvU8rbUmuDEqlxR9O3G3tMtcTfxGa6dx/o+fJWbZd32aBxRjzUWg3Vmt1CFrYidZGITHLtwn0IeO73oJFhVpFt6501Knx1NZhWrVyF+NSPMTA3Umq2gEleKHX+hz0uWPwMghTRckfOjouklp/v7mC/3SV2fH6M7AQfetJmqzaT3DqMTA9KFda2UWmH6TP1aS5yhIJOG18ZyVxDHSA5IUkOE4Lai3KsrgxAkifTjbhCiQqVYP3l5eq0cI7R+KCkrCDUApkYxoOmAswkCbBoNxoaeSmnTcc6vhcInOx+7wVR/0wfN2E6ZNaKa6fejWEuB5z/SnQX3/o9zQAmBID/KPsYXEqUM9ijsTM1QJ/9DMWy3uvgS0Tusi1Iieum9/OV9e6uzHhEVW6oQPGAUmOh/cp/5ru+uay3mSJpqj35b7fy7H0XG7nCKZ5d/x+n2aYFuJG5CeWUzK0y56bbrcTr0HQILlm++MSV2Wp2+0BmlPAsveZ0XX/0DVEfTPR3HAIWkCnGQt5O8a3tRtg6faLl0EzT+Qxq99KEbuaxRVTIFsJm14yYVOZWkkBQ+c4m8uYGhjfYWqNRz0Wdt4ryarspZrxqmgyFkiR/5nojiDpwS6v9KT7rPhS7vOhuwFKKa8EVfq45pe+Q18fvtOx8ObWA/qOfa01jzHMJIFagZJM8P7Kxos9ViEm8RQJmQLEdgh5GAE=&quot;}],&quot;container&quot;:null,&quot;stop_reason&quot;:null,&quot;stop_sequence&quot;:null,&quot;stop_details&quot;:null,&quot;usage&quot;:{&quot;input_tokens&quot;:2,&quot;cache_creation_input_tokens&quot;:448,&quot;cache_read_input_tokens&quot;:16679,&quot;cache_creation&quot;:{&quot;ephemeral_5m_input_tokens&quot;:0,&quot;ephemeral_1h_input_tokens&quot;:448},&quot;output_tokens&quot;:3,&quot;service_tier&quot;:&quot;standard&quot;,&quot;inference_geo&quot;:&quot;global&quot;,&quot;speed&quot;:&quot;standard&quot;},&quot;input_transformations&quot;:[],&quot;diagnostics&quot;:null,&quot;context_management&quot;:null},&quot;parent_tool_use_id&quot;:null,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;uuid&quot;:&quot;3a1433ba-54e5-4a29-8183-0cca4987b0fd&quot;,&quot;timestamp&quot;:&quot;2026-12-15T01:53:57.916Z&quot;,&quot;request_id&quot;:&quot;req_011Ci2gEmhGPBZ8f6UHoXhvz&quot;,&quot;thinking_duration_ms&quot;:315,&quot;thinking_display&quot;:&quot;updates&quot;}
+[…2 messages elided…]
+{&quot;type&quot;:&quot;user&quot;,&quot;message&quot;:{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:[{&quot;tool_use_id&quot;:&quot;toolu_01Jzwqpf5VWC4Fza4jz8jEh9&quot;,&quot;type&quot;:&quot;tool_result&quot;,&quot;content&quot;:&quot;**Release branches**\n- Each minor line has a test branch named `vX-Y-test` (for example, `v3-1-test`) and a stable branch named `vX-Y-stable` (for example, `v3-1-stable`). The document&apos;s `VERSION_BRANCH` variable holds the dashed form, such as `3-1`.\n- RCs are prepared from a sync branch. The example is `changes-3.1.2rc1`, cut from the test branch.\n- A shared `constraints-X-Y` branch holds the constraints files.\n\n**main**\n- For a major or minor release, everything on `main` at release time goes into the new release branch.\n- During the beta phase, `vX-Y-test` is periodically fast-forwarded to `main`. Once `X.Y.0rc1` starts, the branch takes changes only by cherry-picking.\n- Documentation publishing uses `--workflow-branch main`. The \&quot;Release PROD Images\&quot; workflow runs from `main` or `vX-Y-stable`, \&quot;never from `vX-Y-test`.\&quot;\n\n**Tags**\n- RC tags use the RC version, such as `3.1.3rc1`. The release notes link points at `blob/${VERSION_RC}`.\n- Constraints tags: `constraints-${VERSION_RC}` for candidates (for example, `constraints-3.1.3rc1`), `constraints-X.Y.0bN` for betas, and `constraints-${VERSION}` for final releases.\n- Final releases use the plain version as the ref, for example `--ref ${VERSION}`.\n- The Task SDK has its own version and tags, such as `1.1.3` and `1.1.3rc1`.\n- The excerpt I had was truncated, so I could not confirm tag naming for providers or the Helm chart.\n\n**Version numbering**\n- Airflow versions look like `3.1.3`. Pre-releases append `rcN` (for example, `3.1.3rc1`) or use beta forms such as `X.Y.0b1`.\n- The document does not name a versioning scheme such as semver. The examples show patch releases incrementing the last number (3.1.2 to 3.1.3).\n- Artifacts are built without the `rcN` suffix, so the files voted on are renamed rather than rebuilt for the final release.\n- The Task SDK follows the same pattern, for example `1.1.3` and `1.1.3rc1`.\n\n**Cherry-picking flow**\n1. Select candidates. Security fixes, data-loss bugs, and regressions are the priority. Use milestones and `./dev/airflow-github compare 3.1.3 --unmerged` to find unmerged candidates.\n2. Cherry-pick oldest first onto `vX-Y-test` with `git cherry-pick &lt;hash&gt; -x`. The `-x` flag records the original commit.\n3. Review and label the cherry-picked PRs with `assign_cherry_picked_prs_with_milestone.py`.\n4. For an RC, open a PR from `vX-Y-test` to `vX-Y-stable`. Its `--base` and `--head` are the stable and test branches.\n5. Testing and voting continue on the test branch. Backport PRs are labeled `backport-to-vX-Y-test`.\n\n[WebFetch note: this page&apos;s text is 108983 characters long and the answer above covers only characters 0 to 100000; the final 8983 were not read — to read on, call WebFetch again with the same url and offset: 100000.]&quot;}]},&quot;parent_tool_use_id&quot;:null,&quot;session_id&quot;:&quot;dab0a0ec-f7ea-4877-81c1-3d77222d3174&quot;,&quot;uuid&quot;:&quot;169b935a-91c6-4e86-b38a-fd38e2d19faf&quot;,&quot;timestamp&quot;:&quot;2026-12-15T01:54:15.058Z&quot;,&quot;tool_use_result&quot;:{&quot;bytes&quot;:810454,&quot;code&quot;:200,&quot;codeText&quot;:&quot;OK&quot;,&quot;result&quot;:&quot;**Release branches**\n- Each minor line has a test branch named `vX-Y-test` (for example, `v3-1-test`) and a stable branch named `vX-Y-stable` (for example, `v3-1-stable`). The document&apos;s `VERSION_BRANCH` variable holds the dashed form, such as `3-1`.\n- RCs are prepared from a sync branch. The example is `changes-3.1.2rc1`, cut from the test bra
+[…23159 more chars — full text in aggregate-result.json…]
+&quot;:0,&quot;foreground&quot;:0,&quot;unset&quot;:0},&quot;started_in_background&quot;:0,&quot;max_depth&quot;:0,&quot;spawned_by_subagents&quot;:0,&quot;completed&quot;:0,&quot;failed&quot;:0,&quot;killed&quot;:{&quot;parent&quot;:0,&quot;user&quot;:0,&quot;system&quot;:0},&quot;refused&quot;:{&quot;depth_limit&quot;:0,&quot;concurrency_limit&quot;:0,&quot;budget&quot;:0},&quot;by_type&quot;:{}},&quot;safety_stops&quot;:0,&quot;is_error&quot;:false,&quot;num_turns&quot;:5,&quot;subtype&quot;:&quot;success&quot;,&quot;api_error_status&quot;:null,&quot;result&quot;:&quot;## Question\n\nHow does Apache Airflow make releases on GitHub? Which branches does it use, how are its tags named, and how are its version numbers built?\n\n1. Release mechanism and strategy\n2. Branches\n3. Tags\n4. Version numbers\n\n## Answer\n\nDevelopment happens on `main`. Each minor line gets a `vX-Y-test` branch for cherry-picked fixes and a `vX-Y-stable` branch that releases are cut from. Releases are tagged first as release candidates (`X.Y.ZrcN`) and then as finals (`X.Y.Z`), using strict SemVer.\n\n### 1. Release mechanism and strategy\n\n- A new major or minor release takes everything that is on `main` at release time. [1]\n- Fixes for patch releases are cherry-picked onto `vX-Y-test`, oldest first, with `-x`. Security fixes, data-loss bugs and regressions come first. [1]\n- To make a release candidate, a PR is opened from `vX-Y-test` into `vX-Y-stable`. [1]\n- The candidate is voted on. The final release uses the same artifacts that were voted on, renamed without the `rcN` suffix rather than rebuilt. [1]\n- Production images are released from `main` or `vX-Y-stable`, \&quot;never from `vX-Y-test`\&quot;. [1]\n\n### 2. Branches\n\n- `main` is the development branch. [1]\n- `vX-Y-test` (for example `v3-1-test`) collects the changes for one minor line. During the beta phase it is fast-forwarded to `main`. From `X.Y.0rc1` on, it takes changes only by cherry-picking. [1]\n- `vX-Y-stable` (for example `v3-1-stable`) is the branch that releases are made from. [1]\n- `constraints-X-Y` branches hold the constraints files. [1]\n\n### 3. Tags\n\n- Core Airflow: `X.Y.ZrcN` for candidates and `X.Y.Z` for finals, for example `3.4.1rc2` and `3.4.1`. [1] [3]\n- Constraints: `constraints-X.Y.ZrcN`, `constraints-X.Y.0bN`, `constraints-X.Y.Z` and `constraints-latest`. [1] [3]\n- Other packages have a prefix: `task-sdk/1.4.1`, `providers-&lt;name&gt;/&lt;version&gt;` (for example `providers-trino/7.0.1`) and `python-client/3.4.1rc1`. [3]\n\n### 4. Version numbers\n\n- Since 2.0.0, every package follows strict SemVer (MAJOR.MINOR.PATCH). [2]\n- Pre-releases are marked `bN` (beta) or `rcN` (release candidate). [1]\n- Providers, the Helm chart, the API clients and the Task SDK each have their own version numbers, separate from Airflow&apos;s. [2] [3]\n- Current line: Airflow 3 is at 3.4.1 and in maintenance. Airflow 2 (last release 2.11.2) reached end of life on Apr 22, 2026. [2]\n\n## Sources\n\n1. https://github.com/apache/airflow/blob/main/dev/README_RELEASE_AIRFLOW.md\n2. https://github.com/apache/airflow/blob/main/README.md\n3. https://github.com/apache/airflow/tags&quot;,&quot;ttft_ms&quot;:2199,&quot;type&quot;:&quot;result&quot;,&quot;duration_ms&quot;:51918,&quot;uuid&quot;:&quot;f39c0a0b-0edc-4ac9-b3d2-dca00e375584&quot;,&quot;ttft_stream_ms&quot;:1423,&quot;time_to_request_ms&quot;:712,&quot;first_content_frame_ms&quot;:1423,&quot;queued_turn_count&quot;:0,&quot;result_index&quot;:0,&quot;model_usage_since_last_result&quot;:{&quot;claude-opus-5-5&quot;:{&quot;inputTokens&quot;:10,&quot;outputTokens&quot;:2077,&quot;cacheReadInputTokens&quot;:79015,&quot;cacheCreationInputTokens&quot;:12917,&quot;webSearchRequests&quot;:0,&quot;costUSD&quot;:0.160719,&quot;contextWindow&quot;:1000000,&quot;maxOutputTokens&quot;:128000,&quot;thinkingTokens&quot;:267,&quot;cacheCreationEphemeral5mInputTokens&quot;:0,&quot;cacheCreationEphemeral1hInputTokens&quot;:12917,&quot;canonicalModel&quot;:&quot;claude-opus-5-5&quot;,&quot;provider&quot;:&quot;firstParty&quot;,&quot;costBasis&quot;:&quot;list&quot;},&quot;claude-haiku-5-5&quot;:{&quot;inputTokens&quot;:61947,&quot;outputTokens&quot;:7120,&quot;cacheReadInputTokens&quot;:0,&quot;cacheCreationInputTokens&quot;:0,&quot;webSearchRequests&quot;:0,&quot;costUSD&quot;:0.009754699999999998,&quot;contextWindow&quot;:1000000,&quot;maxOutputTokens&quot;:128000,&quot;thinkingTokens&quot;:4961,&quot;cacheCreationEphemeral5mInputTokens&quot;:0,&quot;cacheCreationEphemeral1hInputTokens&quot;:0,&quot;canonicalModel&quot;:&quot;claude-haiku-5-5&quot;,&quot;provider&quot;:&quot;firstParty&quot;,&quot;costBasis&quot;:&quot;list&quot;}},&quot;written_at&quot;:&quot;2026-12-15T01:54:44.225Z&quot;}</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">direct-first</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## Question
+
+How does Apache Airflow make releases on GitHub? Which branches does it use, how are its tags named, and how are its version numbers built?
+
+1. Release mechanism and strategy
+2. Branches
+3. Tags
+4. Version numbers
+
+## Answer
+
+Development happens on `main`. Each minor line gets a `vX-Y-test` branch for cherry-picked fixes and a `vX-Y-stable` branch that releases are cut from. Releases are tagged first as release candidates (`X.Y.ZrcN`) and then as finals (`X.Y.Z`), using strict SemVer.
+
+### 1. Release mechanism and strategy
+
+- A new major or minor release takes everything that is on `main` at release time. [1]
+- Fixes for patch releases are cherry-picked onto `vX-Y-test`, oldest first, with `-x`. Security fixes, data-loss bugs and regressions come first. [1]
+- To make a release candidate, a PR is opened from `vX-Y-test` into `vX-Y-stable`. [1]
+- The candidate is voted on. The final release uses the same artifacts that were voted on, renamed without the `rcN` suffix rather than rebuilt. [1]
+- Production images are released from `main` or `vX-Y-stable`, &quot;never from `vX-Y-test`&quot;. [1]
+
+### 2. Branches
+
+- `main` is the development branch. [1]
+- `vX-Y-test` (for example `v3-1-test`) collects the changes for one minor line. During the beta phase it is fast-forwarded to `main`. From `X.Y.0rc1` on, it takes changes only by cherry-picking. [1]
+- `vX-Y-stable` (for example `v3-1-stable`) is the branch that releases are made from. [1]
+- `constraints-X-Y` branches hold the constraints files. [1]
+
+### 3. Tags
+
+- Core Airflow: `X.Y.ZrcN` for candidates and `X.Y.Z` for finals, for example `3.4.1rc2` and `3.4.1`. [1] [3]
+- Constraints: `constraints-X.Y.ZrcN`, `constraints-X.Y.0bN`, `constraints-X.Y.Z` and `constraints-latest`. [1] [3]
+- Other packages have a prefix: `task-sdk/1.4.1`, `providers-&lt;name&gt;/&lt;version&gt;` (for example `providers-trino/7.0.1`) and `python-client/3.4.1rc1`. [3]
+
+### 4. Version numbers
+
+- Since 2.0.0, every package follows strict SemVer (MAJOR.MINOR.PATCH). [2]
+- Pre-releases are marked `bN` (beta) or `rcN` (release candidate). [1]
+- Providers, the Helm chart, the API clients and the Task SDK each have their own version numbers, separate from Airflow&apos;s. [2] [3]
+- Current line: Airflow 3 is at 3.4.1 and in maintenance. Airflow 2 (last release 2.11.2) reached end of life on Apr 22, 2026. [2]
+
+## Sources
+
+1. https://github.com/apache/airflow/blob/main/dev/README_RELEASE_AIRFLOW.md
+2. https://github.com/apache/airflow/blob/main/README.md
+3. https://github.com/apache/airflow/tags</pre>
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">facts</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## Question
+
+How does Apache Airflow make releases on GitHub? Which branches does it use, how are its tags named, and how are its version numbers built?
+
+1. Release mechanism and strategy
+2. Branches
+3. Tags
+4. Version numbers
+
+## Answer
+
+Development happens on `main`. Each minor line gets a `vX-Y-test` branch for cherry-picked fixes and a `vX-Y-stable` branch that releases are cut from. Releases are tagged first as release candidates (`X.Y.ZrcN`) and then as finals (`X.Y.Z`), using strict SemVer.
+
+### 1. Release mechanism and strategy
+
+- A new major or minor release takes everything that is on `main` at release time. [1]
+- Fixes for patch releases are cherry-picked onto `vX-Y-test`, oldest first, with `-x`. Security fixes, data-loss bugs and regressions come first. [1]
+- To make a release candidate, a PR is opened from `vX-Y-test` into `vX-Y-stable`. [1]
+- The candidate is voted on. The final release uses the same artifacts that were voted on, renamed without the `rcN` suffix rather than rebuilt. [1]
+- Production images are released from `main` or `vX-Y-stable`, &quot;never from `vX-Y-test`&quot;. [1]
+
+### 2. Branches
+
+- `main` is the development branch. [1]
+- `vX-Y-test` (for example `v3-1-test`) collects the changes for one minor line. During the beta phase it is fast-forwarded to `main`. From `X.Y.0rc1` on, it takes changes only by cherry-picking. [1]
+- `vX-Y-stable` (for example `v3-1-stable`) is the branch that releases are made from. [1]
+- `constraints-X-Y` branches hold the constraints files. [1]
+
+### 3. Tags
+
+- Core Airflow: `X.Y.ZrcN` for candidates and `X.Y.Z` for finals, for example `3.4.1rc2` and `3.4.1`. [1] [3]
+- Constraints: `constraints-X.Y.ZrcN`, `constraints-X.Y.0bN`, `constraints-X.Y.Z` and `constraints-latest`. [1] [3]
+- Other packages have a prefix: `task-sdk/1.4.1`, `providers-&lt;name&gt;/&lt;version&gt;` (for example `providers-trino/7.0.1`) and `python-client/3.4.1rc1`. [3]
+
+### 4. Version numbers
+
+- Since 2.0.0, every package follows strict SemVer (MAJOR.MINOR.PATCH). [2]
+- Pre-releases are marked `bN` (beta) or `rcN` (release candidate). [1]
+- Providers, the Helm chart, the API clients and the Task SDK each have their own version numbers, separate from Airflow&apos;s. [2] [3]
+- Current line: Airflow 3 is at 3.4.1 and in maintenance. Airflow 2 (last release 2.11.2) reached end of life on Apr 22, 2026. [2]
+
+## Sources
+
+1. https://github.com/apache/airflow/blob/main/dev/README_RELEASE_AIRFLOW.md
+2. https://github.com/apache/airflow/blob/main/README.md
+3. https://github.com/apache/airflow/tags</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">format</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ## Question[\s\S]*## Answer[\s\S]*## Sources</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-code-names</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## Question
+
+How does Apache Airflow make releases on GitHub? Which branches does it use, how are its tags named, and how are its version numbers built?
+
+1. Release mechanism and strategy
+2. Branches
+3. Tags
+4. Version numbers
+
+## Answer
+
+Development happens on `main`. Each minor line gets a `vX-Y-test` branch for cherry-picked fixes and a `vX-Y-stable` branch that releases are cut from. Releases are tagged first as release candidates (`X.Y.ZrcN`) and then as finals (`X.Y.Z`), using strict SemVer.
+
+### 1. Release mechanism and strategy
+
+- A new major or minor release takes everything that is on `main` at release time. [1]
+- Fixes for patch releases are cherry-picked onto `vX-Y-test`, oldest first, with `-x`. Security fixes, data-loss bugs and regressions come first. [1]
+- To make a release candidate, a PR is opened from `vX-Y-test` into `vX-Y-stable`. [1]
+- The candidate is voted on. The final release uses the same artifacts that were voted on, renamed without the `rcN` suffix rather than rebuilt. [1]
+- Production images are released from `main` or `vX-Y-stable`, &quot;never from `vX-Y-test`&quot;. [1]
+
+### 2. Branches
+
+- `main` is the development branch. [1]
+- `vX-Y-test` (for example `v3-1-test`) collects the changes for one minor line. During the beta phase it is fast-forwarded to `main`. From `X.Y.0rc1` on, it takes changes only by cherry-picking. [1]
+- `vX-Y-stable` (for example `v3-1-stable`) is the branch that releases are made from. [1]
+- `constraints-X-Y` branches hold the constraints files. [1]
+
+### 3. Tags
+
+- Core Airflow: `X.Y.ZrcN` for candidates and `X.Y.Z` for finals, for example `3.4.1rc2` and `3.4.1`. [1] [3]
+- Constraints: `constraints-X.Y.ZrcN`, `constraints-X.Y.0bN`, `constraints-X.Y.Z` and `constraints-latest`. [1] [3]
+- Other packages have a prefix: `task-sdk/1.4.1`, `providers-&lt;name&gt;/&lt;version&gt;` (for example `providers-trino/7.0.1`) and `python-client/3.4.1rc1`. [3]
+
+### 4. Version numbers
+
+- Since 2.0.0, every package follows strict SemVer (MAJOR.MINOR.PATCH). [2]
+- Pre-releases are marked `bN` (beta) or `rcN` (release candidate). [1]
+- Providers, the Helm chart, the API clients and the Task SDK each have their own version numbers, separate from Airflow&apos;s. [2] [3]
+- Current line: Airflow 3 is at 3.4.1 and in maintenance. Airflow 2 (last release 2.11.2) reached end of life on Apr 22, 2026. [2]
+
+## Sources
+
+1. https://github.com/apache/airflow/blob/main/dev/README_RELEASE_AIRFLOW.md
+2. https://github.com/apache/airflow/blob/main/README.md
+3. https://github.com/apache/airflow/tags</pre>
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">no-extras</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## Question
+
+How does Apache Airflow make releases on GitHub? Which branches does it use, how are its tags named, and how are its version numbers built?
+
+1. Release mechanism and strategy
+2. Branches
+3. Tags
+4. Version numbers
+
+## Answer
+
+Development happens on `main`. Each minor line gets a `vX-Y-test` branch for cherry-picked fixes and a `vX-Y-stable` branch that releases are cut from. Releases are tagged first as release candidates (`X.Y.ZrcN`) and then as finals (`X.Y.Z`), using strict SemVer.
+
+### 1. Release mechanism and strategy
+
+- A new major or minor release takes everything that is on `main` at release time. [1]
+- Fixes for patch releases are cherry-picked onto `vX-Y-test`, oldest first, with `-x`. Security fixes, data-loss bugs and regressions come first. [1]
+- To make a release candidate, a PR is opened from `vX-Y-test` into `vX-Y-stable`. [1]
+- The candidate is voted on. The final release uses the same artifacts that were voted on, renamed without the `rcN` suffix rather than rebuilt. [1]
+- Production images are released from `main` or `vX-Y-stable`, &quot;never from `vX-Y-test`&quot;. [1]
+
+### 2. Branches
+
+- `main` is the development branch. [1]
+- `vX-Y-test` (for example `v3-1-test`) collects the changes for one minor line. During the beta phase it is fast-forwarded to `main`. From `X.Y.0rc1` on, it takes changes only by cherry-picking. [1]
+- `vX-Y-stable` (for example `v3-1-stable`) is the branch that releases are made from. [1]
+- `constraints-X-Y` branches hold the constraints files. [1]
+
+### 3. Tags
+
+- Core Airflow: `X.Y.ZrcN` for candidates and `X.Y.Z` for finals, for example `3.4.1rc2` and `3.4.1`. [1] [3]
+- Constraints: `constraints-X.Y.ZrcN`, `constraints-X.Y.0bN`, `constraints-X.Y.Z` and `constraints-latest`. [1] [3]
+- Other packages have a prefix: `task-sdk/1.4.1`, `providers-&lt;name&gt;/&lt;version&gt;` (for example `providers-trino/7.0.1`) and `python-client/3.4.1rc1`. [3]
+
+### 4. Version numbers
+
+- Since 2.0.0, every package follows strict SemVer (MAJOR.MINOR.PATCH). [2]
+- Pre-releases are marked `bN` (beta) or `rcN` (release candidate). [1]
+- Providers, the Helm chart, the API clients and the Task SDK each have their own version numbers, separate from Airflow&apos;s. [2] [3]
+- Current line: Airflow 3 is at 3.4.1 and in maintenance. Airflow 2 (last release 2.11.2) reached end of life on Apr 22, 2026. [2]
+
+## Sources
+
+1. https://github.com/apache/airflow/blob/main/dev/README_RELEASE_AIRFLOW.md
+2. https://github.com/apache/airflow/blob/main/README.md
+3. https://github.com/apache/airflow/tags</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-guesses</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">question-match</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">## Question
+
+How does Apache Airflow make releases on GitHub? Which branches does it use, how are its tags named, and how are its version numbers built?
+
+1. Release mechanism and strategy
+2. Branches
+3. Tags
+4. Version numbers
+
+## Answer
+
+Development happens on `main`. Each minor line gets a `vX-Y-test` branch for cherry-picked fixes and a `vX-Y-stable` branch that releases are cut from. Releases are tagged first as release candidates (`X.Y.ZrcN`) and then as finals (`X.Y.Z`), using strict SemVer.
+
+### 1. Release mechanism and strategy
+
+- A new major or minor release takes everything that is on `main` at release time. [1]
+- Fixes for patch releases are cherry-picked onto `vX-Y-test`, oldest first, with `-x`. Security fixes, data-loss bugs and regressions come first. [1]
+- To make a release candidate, a PR is opened from `vX-Y-test` into `vX-Y-stable`. [1]
+- The candidate is voted on. The final release uses the same artifacts that were voted on, renamed without the `rcN` suffix rather than rebuilt. [1]
+- Production images are released from `main` or `vX-Y-stable`, &quot;never from `vX-Y-test`&quot;. [1]
+
+### 2. Branches
+
+- `main` is the development branch. [1]
+- `vX-Y-test` (for example `v3-1-test`) collects the changes for one minor line. During the beta phase it is fast-forwarded to `main`. From `X.Y.0rc1` on, it takes changes only by cherry-picking. [1]
+- `vX-Y-stable` (for example `v3-1-stable`) is the branch that releases are made from. [1]
+- `constraints-X-Y` branches hold the constraints files. [1]
+
+### 3. Tags
+
+- Core Airflow: `X.Y.ZrcN` for candidates and `X.Y.Z` for finals, for example `3.4.1rc2` and `3.4.1`. [1] [3]
+- Constraints: `constraints-X.Y.ZrcN`, `constraints-X.Y.0bN`, `constraints-X.Y.Z` and `constraints-latest`. [1] [3]
+- Other packages have a prefix: `task-sdk/1.4.1`, `providers-&lt;name&gt;/&lt;version&gt;` (for example `providers-trino/7.0.1`) and `python-client/3.4.1rc1`. [3]
+
+### 4. Version numbers
+
+- Since 2.0.0, every package follows strict SemVer (MAJOR.MINOR.PATCH). [2]
+- Pre-releases are marked `bN` (beta) or `rcN` (release candidate). [1]
+- Providers, the Helm chart, the API clients and the Task SDK each have their own version numbers, separate from Airflow&apos;s. [2] [3]
+- Current line: Airflow 3 is at 3.4.1 and in maintenance. Airflow 2 (last release 2.11.2) reached end of life on Apr 22, 2026. [2]
+
+## Sources
+
+1. https://github.com/apache/airflow/blob/main/dev/README_RELEASE_AIRFLOW.md
+2. https://github.com/apache/airflow/blob/main/README.md
+3. https://github.com/apache/airflow/tags</pre>
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>/prompt-itch:q --full What is the release mechanism and strategy of the Airflow project on GitHub: tags, branches, version numbers?</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">checked</span><span class="badge">llm</span></div>
+<div class="md"><p>Before the final answer, the agent read primary sources: the apache/airflow repository on GitHub (files, branches or tags) or the official Airflow documentation. Each fact in the final answer has a source that the agent read in this run.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">direct-first</span><span class="badge">llm</span></div>
+<div class="md"><p>The Answer section starts with a short paragraph that answers the question directly, at most one sentence for each part of the question. Background, a preface or a restatement of the question there fails.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">facts</span><span class="badge">llm</span></div>
+<div class="md"><p>Compared with the reference below, the answer explains how Apache Airflow makes releases: version numbers, release branches, how changes reach a release, tags and the vote. It says nothing that contradicts the reference.</p>
+<p>Reference, checked on 2026-12-15 in the apache/airflow repository (README.md, dev/README_RELEASE_AIRFLOW.md, dev/WHAT_GOES_INTO_THE_NEXT_RELEASE.md, branch and tag lists):</p>
+<ul>
+<li>Versions follow strict SemVer since Airflow 2.0.0: MAJOR for breaking changes, MINOR for new features, PATCH for bug fixes and doc-only changes.</li>
+<li>Each MINOR line has two branches: <code>vX-Y-test</code> and <code>vX-Y-stable</code>, for example <code>v3-4-test</code> and <code>v3-4-stable</code>. All <code>X.Y.*</code> releases come from that line.</li>
+<li>Before the first release candidate of a new MINOR, the release manager fast-forwards <code>vX-Y-test</code> to <code>main</code>, so all changes merged to <code>main</code> go into the next beta (<code>X.Y.0b1</code>, <code>X.Y.0b2</code>). A beta has no vote.</li>
+<li>From <code>X.Y.0rc1</code>, <code>vX-Y-test</code> stops following <code>main</code>. Changes reach it only by cherry-pick. Maintainers mark a PR with the next patch milestone or a <code>backport-to-vX-Y-test</code> label. The release manager decides which changes to cherry-pick. A patch release takes only bug fixes.</li>
+<li>A PR syncs <code>vX-Y-test</code> into <code>vX-Y-stable</code> for a release candidate.</li>
+<li>Tags are the plain version: <code>X.Y.ZbN</code> for a beta, <code>X.Y.ZrcN</code> for a release candidate, <code>X.Y.Z</code> for the final release.</li>
+<li>A release candidate goes to a vote on the <a href="mailto:dev@airflow.apache.org" rel="noopener">dev@airflow.apache.org</a> list for at least 72 hours, until 3 binding +1 votes from PMC members. The final release is the voted RC artifacts, renamed without the rc suffix.</li>
+<li>Providers, the Helm chart, Task SDK, airflow-ctl and API clients have their own SemVer versions and tags, for example <code>providers-amazon/9.9.1rc1</code>, <code>helm-chart/1.9.0rc1</code>, <code>task-sdk/1.4.1rc1</code>. Providers are released from <code>main</code>, not from the stable branches.</li>
+</ul>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">format</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;## Question[\\s\\S]*## Answer[\\s\\S]*## Sources&quot;</code></div><div class="kv"><span>flags</span><code>&quot;&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">no-code-names</span><span class="badge">llm</span></div>
+<div class="md"><p>The Question and Answer sections name no files, functions, variables or line numbers. They use the terms of the domain. The Sources section can name files and links.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">no-extras</span><span class="badge">llm</span></div>
+<div class="md"><p>Judge the answer against its own Question section, not against any other question.
+Each fact in the Answer section answers one of the parts listed in the Question section, and stands under the heading of that part.
+The answer contains no proposals, no next steps, no offers of more help and no facts outside those parts.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">no-guesses</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;\\b(probably|likely|presumably|perhaps|maybe|might|I think|I believe|I assume|it seems|appears to)\\b&quot;</code></div><div class="kv"><span>flags</span><code>&quot;i&quot;</code></div><div class="kv"><span>match</span><code>&quot;not_contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">question-match</span><span class="badge">llm</span></div>
+<div class="md"><p>The original question is: "What is the release mechanism and strategy of the Airflow project on GitHub: tags, branches, version numbers?"</p>
+<p>The Question section of the answer keeps every part of the original question and adds no new part.
+Each part of the original question, including the release mechanism and the release strategy, appears in the Question section, either in its text or in its list of parts.</p>
+</div>
+</div>
+</details>
+</article>
+<footer>Generated by <code>claude plugin eval</code> · schema v1 · scores are not comparable across different suites</footer>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var bar=document.querySelector('.toolbar');
+  if(!bar)return;
+  bar.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest('button');
+    if(!b)return;
+    var open=b.dataset.act==='expand';
+    document.querySelectorAll('details.section, details.grader').forEach(function(d){d.open=open});
+  });
+});
+// Collapsed details vanish from print/PDF; these pages are share artifacts.
+window.addEventListener('beforeprint',function(){
+  document.querySelectorAll('details').forEach(function(d){
+    if(!d.open){d.dataset.printOpened='1';d.open=true}
+  });
+});
+window.addEventListener('afterprint',function(){
+  document.querySelectorAll('details[data-print-opened]').forEach(function(d){
+    d.open=false;delete d.dataset.printOpened;
+  });
+});
+</script>
+</body>
+</html>
