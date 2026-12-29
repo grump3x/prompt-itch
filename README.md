@@ -40,8 +40,8 @@ installed plugin, from a `CLAUDE_CODE_PLUGIN_DIRS` folder, or from `.claude/skil
 `~/.claude/skills`.
 
 The list of available skills does not show these skills to the model. A `SessionStart` hook tells the
-model that it can call them with the Skill tool when a prompt or a skill asks for one. The text is in
-`plugins/prompt-itch/hooks/session-start.md`.
+model that it can call them with the Skill tool when a prompt or a skill asks for one. A `SubagentStart`
+hook tells each sub-agent the same. The text is in `plugins/prompt-itch/hooks/session-start.md`.
 
 As the Skill tool does, the module removes the frontmatter, replaces `$ARGUMENTS`, `$ARGUMENTS[N]`,
 `$N`, `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SKILL_DIR}`, and puts the output of each `` !`command` ``
